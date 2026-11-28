@@ -25,10 +25,11 @@
 <body>
 
   <!-- 1. BARRA AVVISI URGENTI (Mostrata dinamicamente se presente un avviso urgente) -->
-  <div class="urgent-bar" id="urgentBanner" role="region" aria-label="Avviso importante">
+  <div class="urgent-bar" id="urgentBanner" role="region" aria-label="Avviso importante" hidden>
     <div class="wrap urgent-bar__inner">
       <div class="urgent-bar__content">
-
+        <span class="urgent-bar__badge">Avviso</span>
+        <span id="urgentBannerText"></span>
       </div>
     </div>
   </div>
@@ -109,7 +110,7 @@
   </header>
 
   <main>
-    <!-- 3. HERO SECTION (Una sezione per schermata) -->
+    <!-- 3. HERO SECTION -->
     <section class="hero">
       <div class="wrap hero__grid">
         <div class="hero-enter">
@@ -120,26 +121,26 @@
           </p>
 
           <!-- Box Countdown Dinamico -->
-          <div class="countdown-box" aria-live="polite">
+          <div class="countdown-box" id="countdownBox" aria-live="polite">
             <div class="countdown-box__header">
               <span class="countdown-box__label">Prossimo appuntamento tra</span>
-              <span class="countdown-box__event-name" id="countdownEventTitle">Serata della Cicerchia &amp; Falanghina</span>
+              <span class="countdown-box__event-name" id="countdownEventTitle">Caricamento...</span>
             </div>
-            <div class="countdown-timer" id="countdownTimer" data-target="2026-12-12T20:00:00">
+            <div class="countdown-timer" id="countdownTimer">
               <div class="countdown-unit">
-                <span class="countdown-unit__value" id="cdDays">00</span>
+                <span class="countdown-unit__value" id="cdDays">--</span>
                 <span class="countdown-unit__name">Giorni</span>
               </div>
               <div class="countdown-unit">
-                <span class="countdown-unit__value" id="cdHours">00</span>
+                <span class="countdown-unit__value" id="cdHours">--</span>
                 <span class="countdown-unit__name">Ore</span>
               </div>
               <div class="countdown-unit">
-                <span class="countdown-unit__value" id="cdMinutes">00</span>
+                <span class="countdown-unit__value" id="cdMinutes">--</span>
                 <span class="countdown-unit__name">Minuti</span>
               </div>
               <div class="countdown-unit">
-                <span class="countdown-unit__value" id="cdSeconds">00</span>
+                <span class="countdown-unit__value" id="cdSeconds">--</span>
                 <span class="countdown-unit__name">Secondi</span>
               </div>
             </div>
@@ -164,14 +165,14 @@
       </div>
     </section>
 
-    <!-- 4. PROSSIMI EVENTI (ULTIMI 2 EVENTI) -->
+    <!-- 4. CAROSELLO CRONOLOGICO EVENTI (Passati a sinistra, Prossimo al centro, Futuri a destra) -->
     <section class="section section--alt" id="prossimi-eventi">
       <div class="wrap reveal">
         <div class="section__header">
           <div>
-            <h2 class="section__title">Prossimi Eventi in Programma</h2>
+            <h2 class="section__title">Calendario Eventi</h2>
             <p class="section__subtitle">
-              I prossimi appuntamenti confermati a Monte di Procida. Puoi salvare ogni data direttamente nel tuo calendario.
+              Scorri verso sinistra per rivedere gli appuntamenti passati o verso destra per scoprire le prossime date a Monte di Procida.
             </p>
           </div>
           <a href="eventi.html" class="btn btn--secondary btn--sm">
@@ -179,96 +180,58 @@
           </a>
         </div>
 
-        <div class="events-grid" id="upcomingEventsContainer">
-          <!-- Card Evento 1 (Dati demo, poi popolati da Firebase) -->
-          <article class="event-card">
-            <div class="event-card__media">
-              <img
-                src="https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=900&q=80"
-                alt="Calici di vino bianco locale durante una degustazione serale"
-                loading="lazy"
-              >
-            </div>
-            <div class="event-card__body">
-              <div class="event-card__meta">
-                <span class="event-badge">Degustazione</span>
-                <time class="event-date" datetime="2026-12-12T20:00">Sabato 12 Dicembre &bull; Ore 20:00</time>
-              </div>
-              <h3 class="event-card__title">Serata della Cicerchia &amp; Falanghina</h3>
-              <p class="event-card__location">
-                <span>Luogo: Belvedere di Monte di Procida</span>
-              </p>
-              <p class="event-card__desc">
-                Percorso dedicato ai legumi antichi dei Campi Flegrei abbinati ai vini delle cantine locali, con racconto dei produttori del territorio.
-              </p>
-              <div class="event-card__actions">
-                <a
-                  href="https://maps.google.com/?q=Belvedere+Monte+di+Procida"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="btn btn--secondary btn--sm"
-                >
-                  <span>Apri su Google Maps</span>
-                </a>
-                <button
-                  type="button"
-                  class="btn btn--primary btn--sm js-download-ics"
-                  data-title="Serata della Cicerchia & Falanghina — FFL"
-                  data-start="2026-12-12T20:00:00"
-                  data-end="2026-12-12T23:30:00"
-                  data-location="Belvedere di Monte di Procida"
-                  data-desc="Evento gastronomico a cura di Flegrea Food Lovers."
-                >
-                  <span>Salva nel calendario</span>
-                </button>
-              </div>
-            </div>
-          </article>
+        <div class="events-timeline" id="homeEventsTimeline" tabindex="0" aria-label="Carosello cronologico degli eventi">
+          <!-- Barra cronologica superiore: < DATA PREC | DATA ATTIVA | DATA SUCC > -->
+          <div class="events-timeline__nav">
+            <button
+              type="button"
+              class="events-timeline__arrow"
+              id="eventsPrevBtn"
+              aria-label="Evento precedente"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
 
-          <!-- Card Evento 2 -->
-          <article class="event-card">
-            <div class="event-card__media">
-              <img
-                src="https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=80"
-                alt="Pane casereccio appena sfornato e prodotti da forno artigianali"
-                loading="lazy"
-              >
+            <button
+              type="button"
+              class="events-timeline__date events-timeline__date--side"
+              id="timelineDatePrev"
+              aria-label="Vai all'evento precedente"
+            ></button>
+
+            <span
+              class="events-timeline__date events-timeline__date--current"
+              id="timelineDateCurrent"
+              aria-live="polite"
+            >...</span>
+
+            <button
+              type="button"
+              class="events-timeline__date events-timeline__date--side"
+              id="timelineDateNext"
+              aria-label="Vai all'evento successivo"
+            ></button>
+
+            <button
+              type="button"
+              class="events-timeline__arrow"
+              id="eventsNextBtn"
+              aria-label="Evento successivo"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Viewport & Track orizzontale -->
+          <div class="events-timeline__viewport" id="homeEventsViewport">
+            <div class="events-timeline__track" id="homeEventsTrack">
+              <p class="timeline-loading-msg" id="homeEventsLoading">Caricamento eventi in corso...</p>
             </div>
-            <div class="event-card__body">
-              <div class="event-card__meta">
-                <span class="event-badge">Incontro</span>
-                <time class="event-date" datetime="2026-12-20T11:00">Domenica 20 Dicembre &bull; Ore 11:00</time>
-              </div>
-              <h3 class="event-card__title">Passeggiata del Gusto ad Acquamorta</h3>
-              <p class="event-card__location">
-                <span>Luogo: Marina di Acquamorta, Monte di Procida</span>
-              </p>
-              <p class="event-card__desc">
-                Mattinata sul mare tra pescato locale, pane cafone e dolci della tradizione natalizia flegrea in compagnia dei soci FFL.
-              </p>
-              <div class="event-card__actions">
-                <a
-                  href="https://maps.google.com/?q=Marina+di+Acquamorta+Monte+di+Procida"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="btn btn--secondary btn--sm"
-                >
-                  <span>Apri su Google Maps</span>
-                </a>
-                <button
-                  type="button"
-                  class="btn btn--primary btn--sm js-download-ics"
-                  data-title="Passeggiata del Gusto ad Acquamorta — FFL"
-                  data-start="2026-12-20T11:00:00"
-                  data-end="2026-12-20T14:00:00"
-                  data-location="Marina di Acquamorta, Monte di Procida"
-                  data-desc="Incontro gastronomico sul mare a cura di Flegrea Food Lovers."
-                >
-                  <span>Salva nel calendario</span>
-                </button>
-              </div>
-            </div>
-          </article>
+          </div>
         </div>
       </div>
     </section>

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FLEGREA FOOD LOVERS (FFL) — Logica Pagina Pubblica (Live Firestore + Fallback)
+   FLEGREA FOOD LOVERS (FFL) — Logica Pagina Pubblica (Live Firestore + Timeline)
    ========================================================================== */
 
 import { db, isFirebaseConfigured } from './firebase-config.js';
@@ -24,6 +24,16 @@ import {
 
 let countdownInterval = null;
 
+const timelineState = {
+  slides: [],
+  dates: [],
+  activeIndex: 0,
+  isBound: false,
+  isAnimating: false,
+  animTimer: null,
+  scrollRaf: null,
+};
+
 document.addEventListener('DOMContentLoaded', async () => {
   initMobileMenu();
   initScrollReveal();
@@ -32,10 +42,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   initBackToTop();
 
   if (isFirebaseConfigured()) {
-    await Promise.all([loadLiveNotices(), loadLiveUpcomingEvents()]);
+    await Promise.all([loadLiveNotices(), loadLiveTimelineEvents()]);
   } else {
-    const timerEl = document.getElementById('countdownTimer');
-    if (timerEl) startCountdown(timerEl.getAttribute('data-target'));
+    const loadingEl = document.getElementById('homeEventsLoading');
+    if (loadingEl) loadingEl.textContent = 'Configura Firebase per visualizzare gli eventi.';
   }
 });
 
@@ -109,7 +119,6 @@ async function loadLiveNotices() {
     const notices = [];
     snap.forEach((docSnap) => notices.push(docSnap.data()));
 
-    // Barra urgente in cima
     const urgent = notices.find((n) => n.isUrgent);
     if (banner && bannerText) {
       if (urgent) {
@@ -125,7 +134,6 @@ async function loadLiveNotices() {
       }
     }
 
-    // Bacheca ultimi 3 avvisi
     if (container) {
       container.innerHTML = '';
       notices.slice(0, 3).forEach((n) => {
@@ -164,34 +172,61 @@ async function loadLiveNotices() {
   }
 }
 
-/* 4. Lettura Prossimi Eventi da Firestore */
-async function loadLiveUpcomingEvents() {
+/* 4. Carosello Cronologico Orizzontale Eventi */
+function formatShortTimelineDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return '';
+  const days = ['DOM', 'LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB'];
+  const months = ['GEN', 'FEB', 'MAR', 'APR', 'MAG', 'GIU', 'LUG', 'AGO', 'SET', 'OTT', 'NOV', 'DIC'];
+  return `${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]}`;
+}
+
+async function loadLiveTimelineEvents() {
   try {
     const q = query(collection(db, 'events'), orderBy('dateStart', 'asc'));
     const snap = await getDocs(q);
-    if (snap.empty) return;
+    if (snap.empty) {
+      const loadingEl = document.getElementById('homeEventsLoading');
+      if (loadingEl) loadingEl.textContent = 'Nessun evento in programma al momento.';
+      const cdTitle = document.getElementById('countdownEventTitle');
+      if (cdTitle) cdTitle.textContent = 'Nuove date in arrivo';
+      return;
+    }
 
     const now = Date.now();
-    const upcoming = [];
+    const allEvents = [];
     snap.forEach((docSnap) => {
       const ev = docSnap.data();
-      if (new Date(ev.dateStart).getTime() >= now) upcoming.push(ev);
+      if (ev && ev.dateStart) {
+        allEvents.push({ id: docSnap.id, ...ev });
+      }
     });
 
-    if (!upcoming.length) return;
+    if (!allEvents.length) return;
 
-    // Aggiorna Countdown con l'evento più vicino
-    const nextEvent = upcoming[0];
-    const cdTitle = document.getElementById('countdownEventTitle');
-    if (cdTitle) cdTitle.textContent = nextEvent.title;
-    startCountdown(nextEvent.dateStart);
+    let nextIndex = allEvents.findIndex((ev) => new Date(ev.dateStart).getTime() >= now);
+    if (nextIndex === -1) {
+      nextIndex = allEvents.length - 1;
+    } else {
+      const nextEvent = allEvents[nextIndex];
+      const cdTitle = document.getElementById('countdownEventTitle');
+      if (cdTitle) cdTitle.textContent = nextEvent.title;
+      startCountdown(nextEvent.dateStart);
+    }
 
-    // Popola le prime 2 card eventi in homepage
-    const container = document.getElementById('upcomingEventsContainer');
-    if (!container) return;
-    container.innerHTML = '';
+    const track = document.getElementById('homeEventsTrack');
+    if (!track) return;
+    track.innerHTML = '';
 
-    upcoming.slice(0, 2).forEach((ev) => {
+    allEvents.forEach((ev, index) => {
+      const isPast = new Date(ev.dateStart).getTime() < now;
+
+      const slide = document.createElement('div');
+      slide.className = index === nextIndex ? 'events-timeline__slide is-active' : 'events-timeline__slide is-side';
+      slide.dataset.date = ev.dateStart;
+      slide.dataset.index = String(index);
+
       const article = document.createElement('article');
       article.className = 'event-card';
 
@@ -201,13 +236,17 @@ async function loadLiveUpcomingEvents() {
         ev.coverUrl && ev.coverUrl.trim()
           ? ev.coverUrl.trim()
           : 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=80';
+
       const img = document.createElement('img');
       attachImageFallback(img, rawCoverUrl);
       img.src = normalizeImageUrl(rawCoverUrl);
       img.alt = ev.title;
       img.loading = 'lazy';
-      img.style.cursor = 'zoom-in';
-      img.addEventListener('click', () => openPosterLightbox(rawCoverUrl, ev.title));
+      img.addEventListener('click', (e) => {
+        if (timelineState.activeIndex !== index) return;
+        e.stopPropagation();
+        openPosterLightbox(rawCoverUrl, ev.title);
+      });
       media.appendChild(img);
 
       const body = document.createElement('div');
@@ -216,17 +255,27 @@ async function loadLiveUpcomingEvents() {
       const meta = document.createElement('div');
       meta.className = 'event-card__meta';
 
-      const badge = document.createElement('span');
-      badge.className = 'event-badge';
-      badge.textContent = ev.category;
+      if (ev.category) {
+        const badge = document.createElement('span');
+        badge.className = 'event-badge';
+        badge.textContent = ev.category;
+        meta.appendChild(badge);
+      }
+
+      if (isPast) {
+        const pastBadge = document.createElement('span');
+        pastBadge.className = 'event-badge event-badge--past';
+        pastBadge.textContent = 'Concluso';
+        meta.appendChild(pastBadge);
+      }
 
       const time = document.createElement('time');
       time.className = 'event-date';
       time.dateTime = ev.dateStart;
       time.textContent = formatItalianDate(ev.dateStart);
-      meta.append(badge, time);
+      meta.appendChild(time);
 
-      if (ev.participationInfo) {
+      if (ev.participationInfo && !isPast) {
         const partBadge = document.createElement('span');
         partBadge.className = 'event-badge';
         partBadge.style.backgroundColor = 'var(--color-accent-light)';
@@ -241,7 +290,7 @@ async function loadLiveUpcomingEvents() {
 
       const loc = document.createElement('p');
       loc.className = 'event-card__location';
-      loc.textContent = `Luogo: ${ev.location}`;
+      loc.textContent = `Luogo: ${ev.location || 'Monte di Procida'}`;
 
       const desc = document.createElement('p');
       desc.className = 'event-card__desc';
@@ -252,18 +301,208 @@ async function loadLiveUpcomingEvents() {
 
       const detailsBtn = document.createElement('button');
       detailsBtn.type = 'button';
-      detailsBtn.className = 'btn btn--primary btn--sm';
-      detailsBtn.textContent = 'Maggiori info';
-      detailsBtn.addEventListener('click', () => openEventDetailsModal(ev));
+      detailsBtn.className = isPast ? 'btn btn--secondary btn--sm' : 'btn btn--primary btn--sm';
+      detailsBtn.textContent = isPast ? 'Dettagli e foto' : 'Maggiori info';
+      detailsBtn.addEventListener('click', (e) => {
+        if (timelineState.activeIndex !== index) return;
+        e.stopPropagation();
+        openEventDetailsModal(ev);
+      });
 
       actions.appendChild(detailsBtn);
       body.append(meta, title, loc, desc, actions);
       article.append(media, body);
-      container.appendChild(article);
+      slide.appendChild(article);
+      track.appendChild(slide);
     });
+
+    initEventsTimeline(nextIndex);
   } catch (err) {
     console.error('Errore lettura eventi:', err);
   }
+}
+
+function updateTimelineUI(index) {
+  const slides = timelineState.slides;
+  const prevBtn = document.getElementById('eventsPrevBtn');
+  const nextBtn = document.getElementById('eventsNextBtn');
+  const prevDateBtn = document.getElementById('timelineDatePrev');
+  const currentDateEl = document.getElementById('timelineDateCurrent');
+  const nextDateBtn = document.getElementById('timelineDateNext');
+
+  timelineState.activeIndex = index;
+
+  slides.forEach((s, i) => {
+    const isActive = i === index;
+    s.classList.toggle('is-active', isActive);
+    s.classList.toggle('is-side', !isActive);
+    s.setAttribute('aria-hidden', String(!isActive));
+  });
+
+  const prevText = index > 0 ? formatShortTimelineDate(timelineState.dates[index - 1]) : '';
+  const currText = formatShortTimelineDate(timelineState.dates[index]);
+  const nextText = index < slides.length - 1 ? formatShortTimelineDate(timelineState.dates[index + 1]) : '';
+
+  if (prevDateBtn) {
+    prevDateBtn.textContent = prevText;
+    prevDateBtn.style.visibility = prevText ? 'visible' : 'hidden';
+    prevDateBtn.disabled = !prevText;
+  }
+  if (currentDateEl) {
+    currentDateEl.textContent = currText;
+  }
+  if (nextDateBtn) {
+    nextDateBtn.textContent = nextText;
+    nextDateBtn.style.visibility = nextText ? 'visible' : 'hidden';
+    nextDateBtn.disabled = !nextText;
+  }
+
+  if (prevBtn) prevBtn.disabled = index <= 0;
+  if (nextBtn) nextBtn.disabled = index >= slides.length - 1;
+}
+
+function goToTimelineSlide(index, smooth = true) {
+  const viewport = document.getElementById('homeEventsViewport');
+  const slides = timelineState.slides;
+  if (!viewport || !slides.length) return;
+
+  const clamped = Math.max(0, Math.min(index, slides.length - 1));
+  const targetSlide = slides[clamped];
+  if (!targetSlide) return;
+
+  updateTimelineUI(clamped);
+
+  const viewportRect = viewport.getBoundingClientRect();
+  const slideRect = targetSlide.getBoundingClientRect();
+  const offsetInsideViewport = slideRect.left - viewportRect.left;
+  const targetLeft = Math.max(
+    0,
+    viewport.scrollLeft + offsetInsideViewport - (viewport.clientWidth - slideRect.width) / 2
+  );
+
+  if (timelineState.animTimer) {
+    clearTimeout(timelineState.animTimer);
+    timelineState.animTimer = null;
+  }
+
+  if (!smooth) {
+    timelineState.isAnimating = false;
+    viewport.style.scrollSnapType = 'none';
+    viewport.scrollLeft = targetLeft;
+    requestAnimationFrame(() => {
+      viewport.style.scrollSnapType = '';
+    });
+    return;
+  }
+
+  // Disattiva temporaneamente scroll-snap durante l'animazione da click per evitare scatti
+  timelineState.isAnimating = true;
+  viewport.style.scrollSnapType = 'none';
+  viewport.scrollTo({
+    left: targetLeft,
+    behavior: 'smooth',
+  });
+
+  timelineState.animTimer = setTimeout(() => {
+    timelineState.isAnimating = false;
+    viewport.style.scrollSnapType = '';
+  }, 480);
+}
+
+function initEventsTimeline(initialIndex = 0) {
+  const timeline = document.getElementById('homeEventsTimeline');
+  const viewport = document.getElementById('homeEventsViewport');
+  const track = document.getElementById('homeEventsTrack');
+  const prevBtn = document.getElementById('eventsPrevBtn');
+  const nextBtn = document.getElementById('eventsNextBtn');
+  const prevDateBtn = document.getElementById('timelineDatePrev');
+  const nextDateBtn = document.getElementById('timelineDateNext');
+
+  if (!timeline || !viewport || !track) return;
+
+  const slides = Array.from(track.querySelectorAll('.events-timeline__slide'));
+  if (!slides.length) return;
+
+  timelineState.slides = slides;
+  timelineState.dates = slides.map((s) => s.dataset.date || '');
+  timelineState.activeIndex = Math.max(0, Math.min(initialIndex, slides.length - 1));
+
+  // Click su una slide laterale: la porta al centro con animazione fluida
+  slides.forEach((slide, idx) => {
+    slide.addEventListener(
+      'click',
+      (e) => {
+        if (idx !== timelineState.activeIndex) {
+          e.preventDefault();
+          e.stopPropagation();
+          goToTimelineSlide(idx, true);
+        }
+      },
+      true
+    );
+  });
+
+  if (!timelineState.isBound) {
+    timelineState.isBound = true;
+
+    prevBtn?.addEventListener('click', () => goToTimelineSlide(timelineState.activeIndex - 1, true));
+    nextBtn?.addEventListener('click', () => goToTimelineSlide(timelineState.activeIndex + 1, true));
+    prevDateBtn?.addEventListener('click', () => goToTimelineSlide(timelineState.activeIndex - 1, true));
+    nextDateBtn?.addEventListener('click', () => goToTimelineSlide(timelineState.activeIndex + 1, true));
+
+    timeline.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goToTimelineSlide(timelineState.activeIndex - 1, true);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        goToTimelineSlide(timelineState.activeIndex + 1, true);
+      }
+    });
+
+    // Sincronizzazione fluida durante lo swipe manuale
+    viewport.addEventListener(
+      'scroll',
+      () => {
+        if (timelineState.isAnimating) return;
+        if (timelineState.scrollRaf) cancelAnimationFrame(timelineState.scrollRaf);
+
+        timelineState.scrollRaf = requestAnimationFrame(() => {
+          const currentSlides = timelineState.slides;
+          if (!currentSlides.length) return;
+
+          const viewportRect = viewport.getBoundingClientRect();
+          const viewportCenter = viewportRect.left + viewportRect.width / 2;
+          let closestIdx = 0;
+          let minDist = Infinity;
+
+          currentSlides.forEach((s, i) => {
+            const rect = s.getBoundingClientRect();
+            const slideCenter = rect.left + rect.width / 2;
+            const dist = Math.abs(viewportCenter - slideCenter);
+            if (dist < minDist) {
+              minDist = dist;
+              closestIdx = i;
+            }
+          });
+
+          if (closestIdx !== timelineState.activeIndex) {
+            updateTimelineUI(closestIdx);
+          }
+        });
+      },
+      { passive: true }
+    );
+
+    window.addEventListener('resize', () => {
+      goToTimelineSlide(timelineState.activeIndex, false);
+    });
+  }
+
+  // Posizionamento istantaneo sul prossimo evento al caricamento
+  requestAnimationFrame(() => {
+    goToTimelineSlide(timelineState.activeIndex, false);
+  });
 }
 
 /* 5. Animazione Rivelazione allo Scroll */
