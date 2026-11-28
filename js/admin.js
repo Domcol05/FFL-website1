@@ -23,6 +23,7 @@ import {
   updateDoc,
   doc,
   query,
+  where,
   orderBy,
   serverTimestamp,
   arrayUnion,
@@ -44,6 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   initAuthFlow();
+  initAiAssistant();
   initEventForm();
   initNoticeForm();
   initManualSubscriberForm();
@@ -182,6 +184,7 @@ function initEventForm() {
         document.querySelectorAll('input[name="eventParkings"]:checked')
       ).map((cb) => cb.value);
       const customParking = document.getElementById('eventCustomParking').value.trim();
+      const sourceUrl = document.getElementById('eventSourceUrl').value.trim();
 
       let mapsUrl = document.getElementById('eventMapsUrl').value.trim();
       if (!mapsUrl) {
@@ -208,6 +211,7 @@ function initEventForm() {
         customParking,
         coverUrl,
         description,
+        ...(sourceUrl ? { sourceUrl } : {}),
       };
 
       if (editingId) {
@@ -236,8 +240,10 @@ function resetEventForm() {
   const form = document.getElementById('eventForm');
   form.reset();
   document.getElementById('editingEventId').value = '';
+  document.getElementById('eventSourceUrl').value = '';
   document.getElementById('eventPhone').value = '';
   document.getElementById('eventParticipation').value = '';
+  clearAiMissingHighlights(form);
   document.querySelectorAll('input[name="eventParkings"]').forEach((cb) => {
     cb.checked = false;
   });
@@ -497,11 +503,13 @@ function initNoticeForm() {
       const title = document.getElementById('noticeTitle').value.trim();
       const message = document.getElementById('noticeMessage').value.trim();
       const isUrgent = document.getElementById('noticeIsUrgent').checked;
+      const sourceUrl = document.getElementById('noticeSourceUrl').value.trim();
 
       const noticeData = {
         title,
         message,
         isUrgent,
+        ...(sourceUrl ? { sourceUrl } : {}),
       };
 
       if (editingNoticeId) {
@@ -533,6 +541,8 @@ function resetNoticeForm() {
   const form = document.getElementById('noticeForm');
   form.reset();
   document.getElementById('editingNoticeId').value = '';
+  document.getElementById('noticeSourceUrl').value = '';
+  clearAiMissingHighlights(form);
   document.getElementById('noticePanelTitle').textContent = 'Nuovo Avviso o Comunicato';
   document.getElementById('noticeSubmitBtn').querySelector('span').textContent = 'Pubblica Avviso';
   document.getElementById('cancelNoticeEditBtn').hidden = true;
@@ -762,4 +772,336 @@ function showFeedback(el, message, type) {
   if (!el) return;
   el.textContent = message;
   el.className = `form-feedback is-${type}`;
+}
+
+/* ==========================================================================
+   FFL AI ASSISTANT — Importazione da Facebook / Locandina con Gemini Vision
+   ========================================================================== */
+
+const AI_ENDPOINT_STORAGE_KEY = 'ffl_ai_endpoint_url';
+const AI_MAX_IMAGE_BYTES = 4 * 1024 * 1024; // 4 MB
+
+function initAiAssistant() {
+  const endpointInput = document.getElementById('aiEndpointUrl');
+  const fbUrlInput = document.getElementById('aiFbUrl');
+  const fbTextInput = document.getElementById('aiFbText');
+  const posterFileInput = document.getElementById('aiPosterFile');
+  const posterPreviewWrap = document.getElementById('aiPosterPreviewWrap');
+  const posterPreviewImg = document.getElementById('aiPosterPreviewImg');
+  const posterRemoveBtn = document.getElementById('aiPosterRemoveBtn');
+  const posterUrlInput = document.getElementById('aiPosterUrl');
+  const analyzeBtn = document.getElementById('aiAnalyzeBtn');
+  const feedback = document.getElementById('aiFeedback');
+  const resultPanel = document.getElementById('aiResultPanel');
+
+  if (!endpointInput || !analyzeBtn) return;
+
+  const savedEndpoint = localStorage.getItem(AI_ENDPOINT_STORAGE_KEY);
+  if (savedEndpoint) {
+    endpointInput.value = savedEndpoint;
+  }
+
+  endpointInput.addEventListener('input', () => {
+    localStorage.setItem(AI_ENDPOINT_STORAGE_KEY, endpointInput.value.trim());
+  });
+
+  posterFileInput.addEventListener('change', () => {
+    const file = posterFileInput.files && posterFileInput.files[0];
+    if (!file) {
+      posterPreviewWrap.hidden = true;
+      posterPreviewImg.removeAttribute('src');
+      return;
+    }
+
+    if (file.size > AI_MAX_IMAGE_BYTES) {
+      showFeedback(feedback, 'La locandina supera il limite di 4 MB. Comprimila o scegli un altro file.', 'error');
+      posterFileInput.value = '';
+      posterPreviewWrap.hidden = true;
+      posterPreviewImg.removeAttribute('src');
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(file);
+    posterPreviewImg.src = previewUrl;
+    posterPreviewWrap.hidden = false;
+    feedback.className = 'form-feedback';
+    feedback.textContent = '';
+  });
+
+  posterRemoveBtn.addEventListener('click', () => {
+    posterFileInput.value = '';
+    posterPreviewWrap.hidden = true;
+    posterPreviewImg.removeAttribute('src');
+  });
+
+  analyzeBtn.addEventListener('click', async () => {
+    const endpointUrl = endpointInput.value.trim();
+    const postUrl = fbUrlInput.value.trim();
+    const rawText = fbTextInput.value.trim();
+    const posterUrl = posterUrlInput.value.trim();
+    const file = posterFileInput.files && posterFileInput.files[0];
+
+    if (!endpointUrl) {
+      showFeedback(feedback, 'Inserisci l’URL Endpoint Google Apps Script prima di analizzare.', 'error');
+      endpointInput.focus();
+      return;
+    }
+
+    if (!postUrl && !rawText && !file && !posterUrl) {
+      showFeedback(feedback, 'Inserisci almeno un link Facebook, un testo o una foto locandina.', 'error');
+      return;
+    }
+
+    if (!auth.currentUser) {
+      showFeedback(feedback, 'Sessione scaduta: effettua nuovamente il login.', 'error');
+      return;
+    }
+
+    localStorage.setItem(AI_ENDPOINT_STORAGE_KEY, endpointUrl);
+    analyzeBtn.disabled = true;
+    analyzeBtn.querySelector('span').textContent = 'Analisi AI in corso...';
+    resultPanel.hidden = true;
+    resultPanel.innerHTML = '';
+    showFeedback(feedback, 'Recupero contenuti e analisi con AI in corso...', 'success');
+
+    try {
+      const idToken = await auth.currentUser.getIdToken(true);
+
+      let imageBase64 = null;
+      let imageMimeType = null;
+      if (file) {
+        if (file.size > AI_MAX_IMAGE_BYTES) {
+          throw new Error('La locandina supera il limite di 4 MB.');
+        }
+        const readResult = await readFileAsBase64(file);
+        imageBase64 = readResult.base64;
+        imageMimeType = readResult.mimeType;
+      }
+
+      const payload = {
+        idToken,
+        postUrl: postUrl || null,
+        rawText: rawText || null,
+        posterUrl: posterUrl || null,
+        imageBase64,
+        imageMimeType,
+      };
+
+      const response = await fetch(endpointUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Errore HTTP ${response.status} dal proxy Apps Script.`);
+      }
+
+      const result = await response.json();
+      if (!result || result.ok === false) {
+        throw new Error(result?.error || 'Risposta non valida dal proxy AI.');
+      }
+
+      const sourceUrl = result.sourceUrl || postUrl || '';
+      const isDuplicate = sourceUrl ? await checkDuplicateSourceUrl(sourceUrl) : false;
+
+      renderAiResultPanel(resultPanel, result, isDuplicate);
+      prefillFormFromAi(result, sourceUrl, posterUrl);
+
+      showFeedback(
+        feedback,
+        'Analisi completata! Controlla i campi precompilati qui sotto prima di pubblicare.',
+        'success'
+      );
+    } catch (err) {
+      showFeedback(feedback, err.message || 'Errore durante l’analisi AI.', 'error');
+    } finally {
+      analyzeBtn.disabled = false;
+      analyzeBtn.querySelector('span').textContent = 'Analizza con AI';
+    }
+  });
+}
+
+function readFileAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      const commaIndex = dataUrl.indexOf(',');
+      const base64 = commaIndex >= 0 ? dataUrl.slice(commaIndex + 1) : dataUrl;
+      resolve({
+        base64,
+        mimeType: file.type || 'image/jpeg',
+      });
+    };
+    reader.onerror = () => reject(new Error('Impossibile leggere il file immagine selezionato.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function checkDuplicateSourceUrl(sourceUrl) {
+  try {
+    const [eventsSnap, noticesSnap] = await Promise.all([
+      getDocs(query(collection(db, 'events'), where('sourceUrl', '==', sourceUrl))),
+      getDocs(query(collection(db, 'notices'), where('sourceUrl', '==', sourceUrl))),
+    ]);
+    return !eventsSnap.empty || !noticesSnap.empty;
+  } catch (err) {
+    console.warn('Controllo anti-duplicati non riuscito:', err);
+    return false;
+  }
+}
+
+function renderAiResultPanel(container, result, isDuplicate) {
+  const fetchStatus = result.fetchStatus || 'manual_only';
+  const confidencePct = typeof result.confidence === 'number'
+    ? Math.round(result.confidence <= 1 ? result.confidence * 100 : result.confidence)
+    : null;
+  const warnings = Array.isArray(result.warnings) ? result.warnings : [];
+  const missingFields = Array.isArray(result.missingFields) ? result.missingFields : [];
+
+  const statusLabels = {
+    full: 'Recupero completo',
+    partial: 'Recupero parziale',
+    blocked: 'Bloccato da Facebook',
+    insufficient: 'Dati insufficienti',
+    manual_only: 'Solo testo/locandina manuale',
+  };
+
+  let html = `
+    <div class="ai-result-header">
+      <div class="ai-status-group">
+        <span class="ai-status-badge ai-status-badge--${fetchStatus}">
+          ${statusLabels[fetchStatus] || fetchStatus}
+        </span>
+        ${confidencePct !== null ? `<span class="ai-confidence">Affidabilità AI: ${confidencePct}%</span>` : ''}
+      </div>
+    </div>
+  `;
+
+  if (isDuplicate) {
+    html += `
+      <div class="ai-duplicate-alert" role="alert">
+        Attenzione: questo post Facebook risulta già importato nel sito. Verifica prima di pubblicare nuovamente.
+      </div>
+    `;
+  }
+
+  if (warnings.length) {
+    html += `
+      <div class="ai-warnings-box">
+        <strong>Avvisi:</strong>
+        <ul class="ai-warnings-list">
+          ${warnings.map((w) => `<li>${w}</li>`).join('')}
+        </ul>
+      </div>
+    `;
+  }
+
+  if (missingFields.length) {
+    html += `
+      <div class="ai-missing-box">
+        <strong>Campi mancanti (non inventati dall'AI, da verificare):</strong>
+        <ul class="ai-missing-list">
+          ${missingFields.map((f) => `<li>${f}</li>`).join('')}
+        </ul>
+      </div>
+    `;
+  }
+
+  container.innerHTML = html;
+  container.hidden = false;
+}
+
+function prefillFormFromAi(result, sourceUrl, fallbackPosterUrl) {
+  const data = result.data || result;
+  const missingFields = Array.isArray(result.missingFields) ? result.missingFields : [];
+  const type = data.type || 'event';
+
+  if (type === 'notice' || type === 'news') {
+    const noticesTabBtn = document.querySelector('.admin-tab[data-tab="noticesTab"]');
+    if (noticesTabBtn) noticesTabBtn.click();
+
+    const noticeForm = document.getElementById('noticeForm');
+    clearAiMissingHighlights(noticeForm);
+
+    document.getElementById('noticeTitle').value = data.title || '';
+    document.getElementById('noticeMessage').value = data.message || data.description || '';
+    document.getElementById('noticeIsUrgent').checked = Boolean(data.isUrgent);
+    document.getElementById('noticeSourceUrl').value = sourceUrl || '';
+
+    markAiMissingFields(noticeForm, missingFields, {
+      title: 'noticeTitle',
+      message: 'noticeMessage',
+    });
+
+    noticeForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+
+  const eventsTabBtn = document.querySelector('.admin-tab[data-tab="eventsTab"]');
+  if (eventsTabBtn) eventsTabBtn.click();
+
+  const eventForm = document.getElementById('eventForm');
+  clearAiMissingHighlights(eventForm);
+
+  document.getElementById('eventTitle').value = data.title || '';
+  if (data.category) {
+    const catSelect = document.getElementById('eventCategory');
+    const matchingOption = Array.from(catSelect.options).find(
+      (opt) => opt.value.toLowerCase() === String(data.category).toLowerCase()
+    );
+    if (matchingOption) catSelect.value = matchingOption.value;
+  }
+  document.getElementById('eventDateStart').value = data.dateStart ? String(data.dateStart).slice(0, 16) : '';
+  document.getElementById('eventDateEnd').value = data.dateEnd ? String(data.dateEnd).slice(0, 16) : '';
+  document.getElementById('eventLocation').value = data.location || '';
+  document.getElementById('eventDescription').value = data.description || '';
+  document.getElementById('eventParticipation').value = data.participationInfo || '';
+  document.getElementById('eventPhone').value = data.phone || '';
+  document.getElementById('eventSourceUrl').value = sourceUrl || '';
+
+  const coverUrl = data.coverUrl || fallbackPosterUrl || '';
+  const coverInput = document.getElementById('eventCoverUrl');
+  coverInput.value = coverUrl;
+  coverInput.dispatchEvent(new Event('input'));
+
+  markAiMissingFields(eventForm, missingFields, {
+    title: 'eventTitle',
+    category: 'eventCategory',
+    dateStart: 'eventDateStart',
+    dateEnd: 'eventDateEnd',
+    location: 'eventLocation',
+    description: 'eventDescription',
+    participationInfo: 'eventParticipation',
+    phone: 'eventPhone',
+    coverUrl: 'eventCoverUrl',
+  });
+
+  eventForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function markAiMissingFields(form, missingFields, fieldMap) {
+  if (!form || !Array.isArray(missingFields)) return;
+  missingFields.forEach((fieldName) => {
+    const inputId = fieldMap[fieldName];
+    if (!inputId) return;
+    const input = document.getElementById(inputId);
+    if (!input) return;
+
+    input.classList.add('is-ai-missing');
+    const label = form.querySelector(`label[for="${inputId}"]`);
+    if (label && !label.querySelector('.ai-missing-tag')) {
+      const tag = document.createElement('span');
+      tag.className = 'ai-missing-tag';
+      tag.textContent = 'Da verificare';
+      label.appendChild(tag);
+    }
+  });
+}
+
+function clearAiMissingHighlights(form) {
+  if (!form) return;
+  form.querySelectorAll('.is-ai-missing').forEach((el) => el.classList.remove('is-ai-missing'));
+  form.querySelectorAll('.ai-missing-tag').forEach((el) => el.remove());
 }

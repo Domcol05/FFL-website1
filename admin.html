@@ -75,6 +75,65 @@
     <section class="admin-main" id="dashboardSection" hidden>
       <div class="wrap">
 
+        <!-- IMPORTA DA FACEBOOK CON AI -->
+        <section class="admin-panel ai-import-panel" aria-labelledby="aiImportTitle">
+          <div class="ai-import-header">
+            <div>
+              <h2 class="admin-panel__title" id="aiImportTitle" style="margin-bottom: 0.25rem;">Importa da Facebook con AI</h2>
+              <p class="form-hint">
+                Incolla il link di un post Facebook o carica la foto della locandina: l'AI estrae i dati e precompila il modulo evento o avviso.
+              </p>
+            </div>
+          </div>
+
+          <div class="stack-form">
+            <div class="form-row-2">
+              <div class="form-field">
+                <label for="aiEndpointUrl" class="form-label">URL Endpoint Google Apps Script *</label>
+                <input type="url" id="aiEndpointUrl" class="form-input" placeholder=" ">
+                <span class="form-hint">Salvato automaticamente in questo browser per i prossimi accessi.</span>
+              </div>
+
+              <div class="form-field">
+                <label for="aiFbUrl" class="form-label">URL del post Facebook</label>
+                <input type="url" id="aiFbUrl" class="form-input" placeholder="https://www.facebook.com/...">
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label for="aiFbText" class="form-label">Testo del post Facebook (facoltativo o fallback)</label>
+              <textarea id="aiFbText" class="form-textarea ai-textarea-compact" placeholder="Incolla qui il testo del post se Facebook blocca l'anteprima pubblica o per aggiungere dettagli..."></textarea>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-field">
+                <label for="aiPosterFile" class="form-label">Carica foto locandina per lettura AI (JPG/PNG/WEBP, max 4 MB)</label>
+                <input type="file" id="aiPosterFile" class="form-input ai-file-input" accept="image/jpeg,image/png,image/webp">
+                <div id="aiPosterPreviewWrap" class="ai-poster-preview" hidden>
+                  <img id="aiPosterPreviewImg" alt="Anteprima locandina caricata">
+                  <button type="button" id="aiPosterRemoveBtn" class="btn btn--secondary btn--sm">Rimuovi foto</button>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="aiPosterUrl" class="form-label">URL locandina / Google Drive (facoltativo)</label>
+                <input type="url" id="aiPosterUrl" class="form-input" placeholder="https://drive.google.com/file/d/... oppure URL immagine">
+                <span class="form-hint">Se presente, verrà usato anche per precompilare la copertina dell'evento.</span>
+              </div>
+            </div>
+
+            <div class="form-actions-row">
+              <button type="button" class="btn btn--primary" id="aiAnalyzeBtn">
+                <span>Analizza con AI</span>
+              </button>
+            </div>
+
+            <div class="form-feedback" id="aiFeedback" role="status"></div>
+
+            <div id="aiResultPanel" class="ai-result-panel" hidden></div>
+          </div>
+        </section>
+
         <!-- Navigazione a 3 Schede -->
         <div class="admin-tabs" role="tablist" aria-label="Sezioni di gestione">
           <button type="button" class="admin-tab is-active" role="tab" aria-selected="true" data-tab="eventsTab">
@@ -96,6 +155,7 @@
               <h2 class="admin-panel__title" id="eventPanelTitle">Pubblica Nuovo Evento</h2>
               <form class="stack-form" id="eventForm">
                 <input type="hidden" id="editingEventId">
+                <input type="hidden" id="eventSourceUrl">
 
                 <div class="form-field">
                   <label for="eventTitle" class="form-label">Titolo dell'evento *</label>
@@ -204,6 +264,7 @@
               <h2 class="admin-panel__title" id="noticePanelTitle">Nuovo Avviso o Comunicato</h2>
               <form class="stack-form" id="noticeForm">
                 <input type="hidden" id="editingNoticeId">
+                <input type="hidden" id="noticeSourceUrl">
 
                 <div class="form-field">
                   <label for="noticeTitle" class="form-label">Titolo dell'avviso *</label>
