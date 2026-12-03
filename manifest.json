@@ -1,0 +1,24 @@
+{
+  "name": "Flegrea Food Lovers",
+  "short_name": "FFL",
+  "description": "Degustazioni, incontri con i produttori e feste popolari a Monte di Procida e nei Campi Flegrei.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf6f0",
+  "theme_color": "#4a1525",
+  "icons": [
+    {
+      "src": "assets/img/logo-ffl.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/img/logo-ffl.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

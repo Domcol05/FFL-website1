@@ -34,7 +34,7 @@ export function applySiteAssets() {
   });
 
   document
-    .querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]')
+    .querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]')
     .forEach((link) => {
       if (link.getAttribute('href') !== SITE_ASSETS.logo) {
         link.href = SITE_ASSETS.logo;
@@ -49,6 +49,10 @@ export function applySiteAssets() {
       }
     }
   });
+
+  if (!window.location.pathname.endsWith('admin.html')) {
+    initPWAInstall();
+  }
 }
 
 /**
@@ -741,4 +745,43 @@ export function initBackToTop() {
   );
 
   document.body.appendChild(btn);
+}
+
+/**
+ * Registra il Service Worker PWA e gestisce il pulsante discreto "Installa App"
+ */
+export function initPWAInstall() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  const isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true;
+  if (isStandalone || document.getElementById('pwaInstallBtn')) return;
+
+  let deferredPrompt = null;
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+
+    const footerBottom = document.querySelector('.footer-bottom');
+    if (!footerBottom || document.getElementById('pwaInstallBtn')) return;
+
+    const installBtn = document.createElement('button');
+    installBtn.type = 'button';
+    installBtn.id = 'pwaInstallBtn';
+    installBtn.className = 'btn btn--secondary btn--xs';
+    installBtn.textContent = 'Installa App';
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.remove();
+    });
+
+    footerBottom.appendChild(installBtn);
+  });
 }
