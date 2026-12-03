@@ -11,22 +11,27 @@
   <meta property="og:site_name" content="Flegrea Food Lovers">
   <meta property="og:title" content="Chi siamo — Flegrea Food Lovers (FFL)">
   <meta property="og:description" content="Scopri la storia e la missione di Flegrea Food Lovers: l'associazione enogastronomica di Monte di Procida dedicata alla cucina e alle tradizioni dei Campi Flegrei.">
-  <meta property="og:image" content="assets/img/logo-ffl.png">
+  <meta property="og:image" content="assets/img/logo-ffl-natalizio.png">
 
   <!-- Google Fonts: Fraunces + Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="icon" type="image/png" href="assets/img/logo-ffl.png">
+  <link rel="icon" type="image/png" href="assets/img/logo-ffl-natalizio.png">
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-  <!-- BARRA AVVISI URGENTI -->
-  <div class="urgent-bar" id="urgentBanner" role="region" aria-label="Avviso importante">
-    
+  <div class="urgent-bar is-empty" id="urgentBanner" role="region" aria-label="Avviso importante">
+    <div class="wrap urgent-bar__inner">
+      <div class="urgent-bar__content">
+        <span class="urgent-bar__badge" id="urgentBannerBadge" hidden>Avviso</span>
+        <span id="urgentBannerText"></span>
+      </div>
+      <a href="avvisi.html" class="urgent-bar__link" id="urgentBannerLink" hidden>Leggi avviso</a>
+    </div>
   </div>
 
   <!-- HEADER PRINCIPALE -->
@@ -34,7 +39,7 @@
     <div class="wrap site-header__inner">
       <a href="index.html" class="brand" aria-label="Torna alla home di Flegrea Food Lovers">
         <img
-          src="assets/img/logo-ffl.png"
+          src="assets/img/logo-ffl-natalizio.png"
           alt="Logo Flegrea Food Lovers"
           class="brand__logo"
           onerror="this.style.display='none'"
@@ -108,16 +113,14 @@
     <!-- INTESTAZIONE PAGINA -->
     <section class="page-intro">
       <div class="wrap hero-enter">
-        <span class="hero__eyebrow">La Nostra Storia</span>
-        <h1 class="page-intro__title">Chi siamo: l'idea dietro Flegrea Food Lovers</h1>
-        <p class="page-intro__lead">
-          Nata a Monte di Procida dalla passione condivisa per i sapori autentici, la convivialità sincera e le tradizioni dei Campi Flegrei.
-        </p>
+         <span class="hero__eyebrow">La Nostra Storia</span>
+        <h1 class="page-intro__title">L'idea dietro Flegrea Food Lovers</h1>
+        
       </div>
     </section>
 
     <!-- FOTO DI GRUPPO, STORIA E PILASTRI -->
-    <section class="section section--alt">
+    
       <div class="wrap reveal">
         <!-- Cornice fotografica orizzontale di gruppo (nessun testo o didascalia sotto) -->
         <div class="about-photo-frame">
@@ -125,6 +128,7 @@
           <img
             src="https://images.unsplash.com/photo-1543007630-9710e4a00a20?auto=format&fit=crop&w=1600&q=80"
             alt="Gruppo di amici e soci riuniti convivialmente a tavola"
+            data-site-asset="aboutPhoto"
             loading="lazy"
           >
         </div>
@@ -173,7 +177,7 @@
           </a>
         </div>
       </div>
-    </section>
+    
   </main>
 
   <!-- FOOTER -->
@@ -183,7 +187,7 @@
         <div>
           <div class="brand" style="margin-bottom: 1rem;">
             <img
-              src="assets/img/logo-ffl.png"
+              src="assets/img/logo-ffl-natalizio.png"
               alt="Logo Flegrea Food Lovers"
               class="brand__logo"
               onerror="this.style.display='none'"

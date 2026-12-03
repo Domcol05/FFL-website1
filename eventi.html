@@ -11,21 +11,27 @@
   <meta property="og:site_name" content="Flegrea Food Lovers">
   <meta property="og:title" content="Eventi e Foto — Flegrea Food Lovers (FFL)">
   <meta property="og:description" content="Calendario completo dei prossimi appuntamenti gastronomici e archivio fotografico degli eventi passati di Flegrea Food Lovers a Monte di Procida.">
-  <meta property="og:image" content="assets/img/logo-ffl.png">
+  <meta property="og:image" content="assets/img/logo-ffl-natalizio.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="icon" type="image/png" href="assets/img/logo-ffl.png">
+  <link rel="icon" type="image/png" href="assets/img/logo-ffl-natalizio.png">
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
   <!-- BARRA AVVISI URGENTI -->
- <div class="urgent-bar" id="urgentBanner" role="region" aria-label="Avviso importante">
-    
+ <div class="urgent-bar is-empty" id="urgentBanner" role="region" aria-label="Avviso importante">
+    <div class="wrap urgent-bar__inner">
+      <div class="urgent-bar__content">
+        <span class="urgent-bar__badge" id="urgentBannerBadge" hidden>Avviso</span>
+        <span id="urgentBannerText"></span>
+      </div>
+      <a href="avvisi.html" class="urgent-bar__link" id="urgentBannerLink" hidden>Leggi avviso</a>
+    </div>
   </div>
 
   <!-- HEADER PRINCIPALE -->
@@ -33,7 +39,7 @@
     <div class="wrap site-header__inner">
       <a href="index.html" class="brand" aria-label="Torna alla home di Flegrea Food Lovers">
         <img
-          src="assets/img/logo-ffl.png"
+          src="assets/img/logo-ffl-natalizio.png"
           alt="Logo Flegrea Food Lovers"
           class="brand__logo"
           onerror="this.style.display='none'"
@@ -106,31 +112,19 @@
     <!-- INTESTAZIONE PAGINA -->
     <section class="page-intro">
       <div class="wrap hero-enter">
-        <h1 class="page-intro__title">Eventi in Programma e Foto delle Serate Passate</h1>
-        <p class="page-intro__lead">
-          Consulta le prossime date a Monte di Procida oppure sfoglia gli scatti degli incontri già realizzati insieme.
-        </p>
-        <div class="page-intro__jump">
-          <a href="#calendario" class="btn btn--primary btn--sm">
-            <span>Prossimi eventi</span>
-          </a>
-          <a href="#archivio" class="btn btn--secondary btn--sm">
-            <span>Archivio eventi passati</span>
-          </a>
+        <h1 class="page-intro__title">Calendario eventi</h1>
+        <p class="section__subtitle">
+              Scorri verso sinistra per rivedere gli appuntamenti passati o verso destra per le prossime date a Monte di Procida, oppure filtra per tipologia.
+            </p> 
         </div>
       </div>
     </section>
 
-    <!-- SEZIONE 1: CALENDARIO PROSSIMI EVENTI -->
-    <section class="section section--alt" id="calendario">
+    <!-- SEZIONE 1: CALENDARIO CRONOLOGICO EVENTI -->
+    
       <div class="wrap">
         <div class="section__header">
-          <div>
-            <h2 class="section__title">Prossimi Eventi</h2>
-            <p class="section__subtitle">
-              Filtra per tipologia di incontro oppure aggiungi direttamente la data al calendario del tuo smartphone.
-            </p>
-          </div>
+        
 
           <div class="filter-bar" role="group" aria-label="Filtra eventi per categoria" id="eventFilters">
             <button type="button" class="filter-pill is-active" data-category="all" aria-pressed="true">
@@ -148,11 +142,63 @@
           </div>
         </div>
 
-        <div class="events-grid" id="upcomingEventsList">
-          <!-- Popolato dinamicamente da js/events-page.js -->
+        <div class="events-timeline" id="eventsTimeline" tabindex="0" aria-label="Carosello cronologico degli eventi">
+          <!-- Barra cronologica superiore: < DATA PREC | DATA ATTIVA | DATA SUCC > -->
+          <div class="events-timeline__nav" id="eventsTimelineNav">
+            <button
+              type="button"
+              class="events-timeline__arrow"
+              id="eventsPrevBtn"
+              aria-label="Evento precedente"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              class="events-timeline__date events-timeline__date--side"
+              id="timelineDatePrev"
+              aria-label="Vai all'evento precedente"
+            ></button>
+
+            <span
+              class="events-timeline__date events-timeline__date--current"
+              id="timelineDateCurrent"
+              aria-live="polite"
+            >...</span>
+
+            <button
+              type="button"
+              class="events-timeline__date events-timeline__date--side"
+              id="timelineDateNext"
+              aria-label="Vai all'evento successivo"
+            ></button>
+
+            <button
+              type="button"
+              class="events-timeline__arrow"
+              id="eventsNextBtn"
+              aria-label="Evento successivo"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Viewport & Track orizzontale -->
+          <div class="events-timeline__viewport" id="eventsTimelineViewport">
+            <div class="events-timeline__track" id="eventsTimelineTrack">
+              <p class="timeline-loading-msg" id="eventsTimelineLoading">Caricamento eventi in corso...</p>
+            </div>
+          </div>
+
+          <div id="eventsTimelineEmpty" hidden></div>
         </div>
       </div>
-    </section>
+    
 
     <!-- SEZIONE 2: ARCHIVIO EVENTI PASSATI CON GALLERIE FOTO -->
     <section class="section" id="archivio">
@@ -221,7 +267,7 @@
         <div>
           <div class="brand" style="margin-bottom: 1rem;">
             <img
-              src="assets/img/logo-ffl.png"
+              src="assets/img/logo-ffl-natalizio.png"
               alt="Logo Flegrea Food Lovers"
               class="brand__logo"
               onerror="this.style.display='none'"

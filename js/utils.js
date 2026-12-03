@@ -3,6 +3,43 @@
    ========================================================================== */
 
 /**
+ * Configurazione centralizzata delle risorse grafiche condivise (Single Source of Truth)
+ */
+export const SITE_ASSETS = {
+  logo: 'assets/img/logo-ffl-natalizio.png',
+  aboutPhoto:
+    'https://images.unsplash.com/photo-1543007630-9710e4a00a20?auto=format&fit=crop&w=1600&q=80',
+};
+
+/**
+ * Applica dinamicamente i percorsi centralizzati di SITE_ASSETS a loghi, favicon e foto editoriali
+ */
+export function applySiteAssets() {
+  document.querySelectorAll('img.brand__logo, img[data-site-asset="logo"]').forEach((img) => {
+    if (img.getAttribute('src') !== SITE_ASSETS.logo) {
+      img.src = SITE_ASSETS.logo;
+    }
+  });
+
+  document
+    .querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]')
+    .forEach((link) => {
+      if (link.getAttribute('href') !== SITE_ASSETS.logo) {
+        link.href = SITE_ASSETS.logo;
+      }
+    });
+
+  document.querySelectorAll('[data-site-asset]').forEach((el) => {
+    const key = el.getAttribute('data-site-asset');
+    if (key && key !== 'logo' && SITE_ASSETS[key] && el.tagName === 'IMG') {
+      if (el.getAttribute('src') !== SITE_ASSETS[key]) {
+        el.src = SITE_ASSETS[key];
+      }
+    }
+  });
+}
+
+/**
  * Formatta una data ISO o oggetto Date in italiano leggibile (es. "Sabato 12 Dicembre • Ore 20:00")
  */
 export function formatItalianDate(dateInput) {
@@ -133,7 +170,7 @@ export function normalizeImageUrl(rawUrl) {
   return url;
 }
 
-const LOCAL_IMAGE_FALLBACK = 'assets/img/logo-ffl.png';
+const LOCAL_IMAGE_FALLBACK = SITE_ASSETS.logo;
 
 /**
  * Collega una catena di fallback su un tag <img> prima di impostare src,

@@ -3,6 +3,7 @@
    ========================================================================== */
 
 import {
+  applySiteAssets,
   formatItalianDate,
   normalizeImageUrl,
   getOriginalDownloadUrl,
@@ -121,8 +122,19 @@ const DEMO_PAST_EVENTS = [
 ];
 
 /* Array dinamici correnti (popolati da Firestore o fallback demo) */
-let activeUpcomingEvents = [...DEMO_UPCOMING_EVENTS];
+let activeTimelineEvents = [...DEMO_UPCOMING_EVENTS];
 let activePastEvents = [...DEMO_PAST_EVENTS];
+
+/* Stato del Carosello Cronologico Orizzontale */
+const timelineState = {
+  slides: [],
+  dates: [],
+  activeIndex: 0,
+  isBound: false,
+  isAnimating: false,
+  animTimer: null,
+  scrollRaf: null,
+};
 
 /* Stato del Lightbox */
 let currentAlbum = [];
@@ -130,6 +142,7 @@ let currentPhotoIndex = 0;
 let lastFocusedElement = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
+  applySiteAssets();
   initMobileMenu();
   initFilters();
   initLightbox();
@@ -138,7 +151,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (isFirebaseConfigured()) {
     await Promise.all([loadUrgentBanner(), loadEventsFromFirestore()]);
   } else {
-    renderUpcomingEvents('all');
+    renderEventsTimeline('all');
     renderPastEvents();
   }
 });
@@ -204,15 +217,15 @@ async function loadEventsFromFirestore() {
     const snap = await getDocs(q);
 
     if (snap.empty) {
-      activeUpcomingEvents = [];
+      activeTimelineEvents = [];
       activePastEvents = [];
-      renderUpcomingEvents('all');
+      renderEventsTimeline('all');
       renderPastEvents();
       return;
     }
 
     const now = Date.now();
-    const upcoming = [];
+    const allEvents = [];
     const past = [];
 
     snap.forEach((docSnap) => {
@@ -222,17 +235,19 @@ async function loadEventsFromFirestore() {
         ...data,
       };
 
+      if (data.dateStart) {
+        allEvents.push(eventItem);
+      }
+
       const eventTime = new Date(data.dateStart).getTime();
-      if (!Number.isNaN(eventTime) && eventTime >= now) {
-        upcoming.push(eventItem);
-      } else {
+      if (Number.isNaN(eventTime) || eventTime < now) {
         past.push(eventItem);
       }
     });
 
     past.sort((a, b) => new Date(b.dateStart).getTime() - new Date(a.dateStart).getTime());
 
-    activeUpcomingEvents = upcoming;
+    activeTimelineEvents = allEvents;
 
     activePastEvents = past.map((ev) => {
       const d = new Date(ev.dateStart);
@@ -257,76 +272,120 @@ async function loadEventsFromFirestore() {
       };
     });
 
-    renderUpcomingEvents('all');
+    renderEventsTimeline('all');
     renderPastEvents();
   } catch (err) {
     console.error('Errore caricamento eventi da Firestore, utilizzo fallback demo:', err);
-    activeUpcomingEvents = [...DEMO_UPCOMING_EVENTS];
+    activeTimelineEvents = [...DEMO_UPCOMING_EVENTS];
     activePastEvents = [...DEMO_PAST_EVENTS];
-    renderUpcomingEvents('all');
+    renderEventsTimeline('all');
     renderPastEvents();
   }
 }
 
-/* 4. Rendering Prossimi Eventi */
-function renderUpcomingEvents(categoryFilter) {
-  const container = document.getElementById('upcomingEventsList');
-  if (!container) return;
+/* 4. Carosello Cronologico Orizzontale Eventi */
+function formatShortTimelineDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return '';
+  const days = ['DOM', 'LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB'];
+  const months = ['GEN', 'FEB', 'MAR', 'APR', 'MAG', 'GIU', 'LUG', 'AGO', 'SET', 'OTT', 'NOV', 'DIC'];
+  return `${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]}`;
+}
 
-  container.innerHTML = '';
+function renderEventsTimeline(categoryFilter) {
+  const nav = document.getElementById('eventsTimelineNav');
+  const viewport = document.getElementById('eventsTimelineViewport');
+  const track = document.getElementById('eventsTimelineTrack');
+  const emptyContainer = document.getElementById('eventsTimelineEmpty');
+  if (!track) return;
+
+  track.innerHTML = '';
 
   const filtered =
     categoryFilter === 'all'
-      ? activeUpcomingEvents
-      : activeUpcomingEvents.filter((ev) => ev.category === categoryFilter);
+      ? activeTimelineEvents
+      : activeTimelineEvents.filter((ev) => ev.category === categoryFilter);
 
   if (filtered.length === 0) {
-    const emptyBox = document.createElement('div');
-    emptyBox.style.gridColumn = '1 / -1';
-    emptyBox.style.textAlign = 'center';
-    emptyBox.style.padding = '2.5rem 1rem';
-    emptyBox.style.backgroundColor = 'var(--color-surface)';
-    emptyBox.style.border = '1px solid var(--color-border)';
-    emptyBox.style.borderRadius = 'var(--radius-md)';
-    emptyBox.style.boxShadow = 'var(--shadow-card)';
+    if (nav) nav.hidden = true;
+    if (viewport) viewport.hidden = true;
+    if (emptyContainer) {
+      emptyContainer.hidden = false;
+      emptyContainer.innerHTML = '';
 
-    const emptyMsg = document.createElement('p');
-    emptyMsg.style.fontSize = '1.1rem';
-    emptyMsg.style.color = 'var(--color-primary)';
-    emptyMsg.style.fontWeight = '600';
-    emptyMsg.style.marginBottom = '1.25rem';
-    emptyMsg.textContent =
-      activeUpcomingEvents.length === 0
-        ? 'Nessun evento in programma al momento. Iscriviti agli avvisi per restare aggiornato!'
-        : 'Nessun evento in programma per questa categoria al momento.';
+      const emptyBox = document.createElement('div');
+      emptyBox.style.textAlign = 'center';
+      emptyBox.style.padding = '2.5rem 1rem';
+      emptyBox.style.backgroundColor = 'var(--color-surface)';
+      emptyBox.style.border = '1px solid var(--color-border)';
+      emptyBox.style.borderRadius = 'var(--radius-md)';
+      emptyBox.style.boxShadow = 'var(--shadow-card)';
 
-    const ctaBtn = document.createElement('a');
-    ctaBtn.href = 'avvisi.html#newsletter';
-    ctaBtn.className = 'btn btn--primary btn--sm';
-    ctaBtn.textContent = 'Iscriviti alle notifiche';
+      const emptyMsg = document.createElement('p');
+      emptyMsg.style.fontSize = '1.1rem';
+      emptyMsg.style.color = 'var(--color-primary)';
+      emptyMsg.style.fontWeight = '600';
+      emptyMsg.style.marginBottom = '1.25rem';
+      emptyMsg.textContent =
+        activeTimelineEvents.length === 0
+          ? 'Nessun evento in programma al momento. Iscriviti agli avvisi per restare aggiornato!'
+          : 'Nessun evento disponibile per questa categoria al momento.';
 
-    emptyBox.append(emptyMsg, ctaBtn);
-    container.appendChild(emptyBox);
+      const ctaBtn = document.createElement('a');
+      ctaBtn.href = 'avvisi.html#newsletter';
+      ctaBtn.className = 'btn btn--primary btn--sm';
+      ctaBtn.textContent = 'Iscriviti alle notifiche';
+
+      emptyBox.append(emptyMsg, ctaBtn);
+      emptyContainer.appendChild(emptyBox);
+    }
     return;
   }
 
-  filtered.forEach((ev) => {
+  if (nav) nav.hidden = false;
+  if (viewport) viewport.hidden = false;
+  if (emptyContainer) {
+    emptyContainer.hidden = true;
+    emptyContainer.innerHTML = '';
+  }
+
+  const now = Date.now();
+  let nextIndex = filtered.findIndex((ev) => new Date(ev.dateStart).getTime() >= now);
+  if (nextIndex === -1) {
+    nextIndex = filtered.length - 1;
+  }
+
+  filtered.forEach((ev, index) => {
+    const isPast = new Date(ev.dateStart).getTime() < now;
+
+    const slide = document.createElement('div');
+    slide.className = index === nextIndex ? 'events-timeline__slide is-active' : 'events-timeline__slide is-side';
+    slide.dataset.date = ev.dateStart;
+    slide.dataset.index = String(index);
+
     const article = document.createElement('article');
     article.className = 'event-card';
 
     const media = document.createElement('div');
-    media.className = 'event-card__media';
+    media.className = 'event-card__media event-card__media--poster';
     const rawCoverUrl =
       ev.coverUrl && ev.coverUrl.trim()
         ? ev.coverUrl.trim()
         : 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=80';
+    const normalizedUrl = normalizeImageUrl(rawCoverUrl);
+    media.style.setProperty('--poster-bg', `url("${normalizedUrl}")`);
+
     const img = document.createElement('img');
     attachImageFallback(img, rawCoverUrl);
-    img.src = normalizeImageUrl(rawCoverUrl);
+    img.src = normalizedUrl;
     img.alt = ev.title;
     img.loading = 'lazy';
-    img.style.cursor = 'zoom-in';
-    img.addEventListener('click', () => openPosterLightbox(rawCoverUrl, ev.title));
+    img.addEventListener('click', (e) => {
+      if (timelineState.activeIndex !== index) return;
+      e.stopPropagation();
+      openPosterLightbox(rawCoverUrl, ev.title);
+    });
     media.appendChild(img);
 
     const body = document.createElement('div');
@@ -335,18 +394,27 @@ function renderUpcomingEvents(categoryFilter) {
     const meta = document.createElement('div');
     meta.className = 'event-card__meta';
 
-    const badge = document.createElement('span');
-    badge.className = 'event-badge';
-    badge.textContent = ev.category;
+    if (ev.category) {
+      const badge = document.createElement('span');
+      badge.className = 'event-badge';
+      badge.textContent = ev.category;
+      meta.appendChild(badge);
+    }
+
+    if (isPast) {
+      const pastBadge = document.createElement('span');
+      pastBadge.className = 'event-badge event-badge--past';
+      pastBadge.textContent = 'Concluso';
+      meta.appendChild(pastBadge);
+    }
 
     const time = document.createElement('time');
     time.className = 'event-date';
     time.dateTime = ev.dateStart;
     time.textContent = formatItalianDate(ev.dateStart);
+    meta.appendChild(time);
 
-    meta.append(badge, time);
-
-    if (ev.participationInfo) {
+    if (ev.participationInfo && !isPast) {
       const partBadge = document.createElement('span');
       partBadge.className = 'event-badge';
       partBadge.style.backgroundColor = 'var(--color-accent-light)';
@@ -361,10 +429,10 @@ function renderUpcomingEvents(categoryFilter) {
 
     const loc = document.createElement('p');
     loc.className = 'event-card__location';
-    loc.textContent = `Luogo: ${ev.location}`;
+    loc.textContent = `Luogo: ${ev.location || 'Monte di Procida'}`;
 
     const desc = document.createElement('p');
-    desc.className = 'event-card__desc';
+    desc.className = 'event-card__desc event-card__desc--clamped';
     desc.textContent = ev.description;
 
     const actions = document.createElement('div');
@@ -372,14 +440,200 @@ function renderUpcomingEvents(categoryFilter) {
 
     const detailsBtn = document.createElement('button');
     detailsBtn.type = 'button';
-    detailsBtn.className = 'btn btn--primary btn--sm';
-    detailsBtn.textContent = 'Maggiori info';
-    detailsBtn.addEventListener('click', () => openEventDetailsModal(ev));
+    detailsBtn.className = isPast ? 'btn btn--secondary btn--sm' : 'btn btn--primary btn--sm';
+    detailsBtn.textContent = isPast ? 'Dettagli e foto' : 'Maggiori info';
+    detailsBtn.addEventListener('click', (e) => {
+      if (timelineState.activeIndex !== index) return;
+      e.stopPropagation();
+      openEventDetailsModal(ev);
+    });
 
     actions.appendChild(detailsBtn);
     body.append(meta, title, loc, desc, actions);
     article.append(media, body);
-    container.appendChild(article);
+    slide.appendChild(article);
+    track.appendChild(slide);
+  });
+
+  initEventsTimeline(nextIndex);
+}
+
+function updateTimelineUI(index) {
+  const slides = timelineState.slides;
+  const prevBtn = document.getElementById('eventsPrevBtn');
+  const nextBtn = document.getElementById('eventsNextBtn');
+  const prevDateBtn = document.getElementById('timelineDatePrev');
+  const currentDateEl = document.getElementById('timelineDateCurrent');
+  const nextDateBtn = document.getElementById('timelineDateNext');
+
+  timelineState.activeIndex = index;
+
+  slides.forEach((s, i) => {
+    const isActive = i === index;
+    s.classList.toggle('is-active', isActive);
+    s.classList.toggle('is-side', !isActive);
+    s.setAttribute('aria-hidden', String(!isActive));
+  });
+
+  const prevText = index > 0 ? formatShortTimelineDate(timelineState.dates[index - 1]) : '';
+  const currText = formatShortTimelineDate(timelineState.dates[index]);
+  const nextText = index < slides.length - 1 ? formatShortTimelineDate(timelineState.dates[index + 1]) : '';
+
+  if (prevDateBtn) {
+    prevDateBtn.textContent = prevText;
+    prevDateBtn.style.visibility = prevText ? 'visible' : 'hidden';
+    prevDateBtn.disabled = !prevText;
+  }
+  if (currentDateEl) {
+    currentDateEl.textContent = currText;
+  }
+  if (nextDateBtn) {
+    nextDateBtn.textContent = nextText;
+    nextDateBtn.style.visibility = nextText ? 'visible' : 'hidden';
+    nextDateBtn.disabled = !nextText;
+  }
+
+  if (prevBtn) prevBtn.disabled = index <= 0;
+  if (nextBtn) nextBtn.disabled = index >= slides.length - 1;
+}
+
+function goToTimelineSlide(index, smooth = true) {
+  const viewport = document.getElementById('eventsTimelineViewport');
+  const slides = timelineState.slides;
+  if (!viewport || !slides.length) return;
+
+  const clamped = Math.max(0, Math.min(index, slides.length - 1));
+  const targetSlide = slides[clamped];
+  if (!targetSlide) return;
+
+  updateTimelineUI(clamped);
+
+  const viewportRect = viewport.getBoundingClientRect();
+  const slideRect = targetSlide.getBoundingClientRect();
+  const offsetInsideViewport = slideRect.left - viewportRect.left;
+  const targetLeft = Math.max(
+    0,
+    viewport.scrollLeft + offsetInsideViewport - (viewport.clientWidth - slideRect.width) / 2
+  );
+
+  if (timelineState.animTimer) {
+    clearTimeout(timelineState.animTimer);
+    timelineState.animTimer = null;
+  }
+
+  if (!smooth) {
+    timelineState.isAnimating = false;
+    viewport.style.scrollSnapType = 'none';
+    viewport.scrollLeft = targetLeft;
+    requestAnimationFrame(() => {
+      viewport.style.scrollSnapType = '';
+    });
+    return;
+  }
+
+  timelineState.isAnimating = true;
+  viewport.style.scrollSnapType = 'none';
+  viewport.scrollTo({
+    left: targetLeft,
+    behavior: 'smooth',
+  });
+
+  timelineState.animTimer = setTimeout(() => {
+    timelineState.isAnimating = false;
+    viewport.style.scrollSnapType = '';
+  }, 480);
+}
+
+function initEventsTimeline(initialIndex = 0) {
+  const timeline = document.getElementById('eventsTimeline');
+  const viewport = document.getElementById('eventsTimelineViewport');
+  const track = document.getElementById('eventsTimelineTrack');
+  const prevBtn = document.getElementById('eventsPrevBtn');
+  const nextBtn = document.getElementById('eventsNextBtn');
+  const prevDateBtn = document.getElementById('timelineDatePrev');
+  const nextDateBtn = document.getElementById('timelineDateNext');
+
+  if (!timeline || !viewport || !track) return;
+
+  const slides = Array.from(track.querySelectorAll('.events-timeline__slide'));
+  if (!slides.length) return;
+
+  timelineState.slides = slides;
+  timelineState.dates = slides.map((s) => s.dataset.date || '');
+  timelineState.activeIndex = Math.max(0, Math.min(initialIndex, slides.length - 1));
+
+  slides.forEach((slide, idx) => {
+    slide.addEventListener(
+      'click',
+      (e) => {
+        if (idx !== timelineState.activeIndex) {
+          e.preventDefault();
+          e.stopPropagation();
+          goToTimelineSlide(idx, true);
+        }
+      },
+      true
+    );
+  });
+
+  if (!timelineState.isBound) {
+    timelineState.isBound = true;
+
+    prevBtn?.addEventListener('click', () => goToTimelineSlide(timelineState.activeIndex - 1, true));
+    nextBtn?.addEventListener('click', () => goToTimelineSlide(timelineState.activeIndex + 1, true));
+    prevDateBtn?.addEventListener('click', () => goToTimelineSlide(timelineState.activeIndex - 1, true));
+    nextDateBtn?.addEventListener('click', () => goToTimelineSlide(timelineState.activeIndex + 1, true));
+
+    timeline.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goToTimelineSlide(timelineState.activeIndex - 1, true);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        goToTimelineSlide(timelineState.activeIndex + 1, true);
+      }
+    });
+
+    viewport.addEventListener(
+      'scroll',
+      () => {
+        if (timelineState.isAnimating) return;
+        if (timelineState.scrollRaf) cancelAnimationFrame(timelineState.scrollRaf);
+
+        timelineState.scrollRaf = requestAnimationFrame(() => {
+          const currentSlides = timelineState.slides;
+          if (!currentSlides.length) return;
+
+          const viewportRect = viewport.getBoundingClientRect();
+          const viewportCenter = viewportRect.left + viewportRect.width / 2;
+          let closestIdx = 0;
+          let minDist = Infinity;
+
+          currentSlides.forEach((s, i) => {
+            const rect = s.getBoundingClientRect();
+            const slideCenter = rect.left + rect.width / 2;
+            const dist = Math.abs(viewportCenter - slideCenter);
+            if (dist < minDist) {
+              minDist = dist;
+              closestIdx = i;
+            }
+          });
+
+          if (closestIdx !== timelineState.activeIndex) {
+            updateTimelineUI(closestIdx);
+          }
+        });
+      },
+      { passive: true }
+    );
+
+    window.addEventListener('resize', () => {
+      goToTimelineSlide(timelineState.activeIndex, false);
+    });
+  }
+
+  requestAnimationFrame(() => {
+    goToTimelineSlide(timelineState.activeIndex, false);
   });
 }
 
@@ -397,7 +651,7 @@ function initFilters() {
       });
       btn.classList.add('is-active');
       btn.setAttribute('aria-pressed', 'true');
-      renderUpcomingEvents(btn.dataset.category);
+      renderEventsTimeline(btn.dataset.category);
     });
   });
 }

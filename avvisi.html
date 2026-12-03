@@ -11,22 +11,28 @@
   <meta property="og:site_name" content="Flegrea Food Lovers">
   <meta property="og:title" content="Avvisi e Contatti — Flegrea Food Lovers (FFL)">
   <meta property="og:description" content="Comunicazioni ufficiali, iscrizione agli avvisi via email, canale WhatsApp e recapiti dell'associazione Flegrea Food Lovers a Monte di Procida.">
-  <meta property="og:image" content="assets/img/logo-ffl.png">
+  <meta property="og:image" content="assets/img/logo-ffl-natalizio.png">
 
   <!-- Google Fonts: Fraunces + Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="icon" type="image/png" href="assets/img/logo-ffl.png">
+  <link rel="icon" type="image/png" href="assets/img/logo-ffl-natalizio.png">
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
   <!-- BARRA AVVISI URGENTI -->
-  <div class="urgent-bar" id="urgentBanner" role="region" aria-label="Avviso importante">
-    
+  <div class="urgent-bar is-empty" id="urgentBanner" role="region" aria-label="Avviso importante">
+    <div class="wrap urgent-bar__inner">
+      <div class="urgent-bar__content">
+        <span class="urgent-bar__badge" id="urgentBannerBadge" hidden>Avviso</span>
+        <span id="urgentBannerText"></span>
+      </div>
+      <a href="avvisi.html" class="urgent-bar__link" id="urgentBannerLink" hidden>Leggi avviso</a>
+    </div>
   </div>
 
   <!-- HEADER PRINCIPALE -->
@@ -34,7 +40,7 @@
     <div class="wrap site-header__inner">
       <a href="index.html" class="brand" aria-label="Torna alla home di Flegrea Food Lovers">
         <img
-          src="assets/img/logo-ffl.png"
+          src="assets/img/logo-ffl-natalizio.png"
           alt="Logo Flegrea Food Lovers"
           class="brand__logo"
           onerror="this.style.display='none'"
@@ -106,15 +112,8 @@
 
   <main>
     <!-- INTESTAZIONE PAGINA -->
-    <section class="page-intro">
-      <div class="wrap hero-enter">
-        <span class="hero__eyebrow">Comunicazioni Ufficiali</span>
-        <h1 class="page-intro__title">Avvisi, Canale WhatsApp e Contatti</h1>
-        <p class="page-intro__lead">
-          Rimani costantemente informato sulle novità, i cambi di programma, le adesioni agli eventi e i canali per parlare direttamente con noi.
-        </p>
-      </div>
-    </section>
+    <main class="page-avvisi"></main>
+    
 
     <!-- 1. BACHECA AVVISI + CANALE WHATSAPP -->
     <section class="section" id="bacheca-avvisi">
@@ -131,27 +130,8 @@
         <div class="comm-grid">
           <!-- Elenco avvisi caricati live da Firebase -->
           <div class="notices-list" id="noticesContainer">
-            <article class="notice-item notice-item--urgent">
-              <div class="notice-item__top">
-                <span class="notice-item__date">22 Novembre 2026</span>
-                <span class="event-badge">In evidenza</span>
-              </div>
-              <h3 class="notice-item__title">Apertura adesioni per la Serata del 12 Dicembre</h3>
-              <p>
-                Per organizzare al meglio le porzioni ed evitare sprechi alimentari, vi invitiamo a confermare la vostra presenza entro giovedì 10 dicembre tramite il canale WhatsApp o rispondendo alla newsletter.
-              </p>
-            </article>
-
-            <article class="notice-item">
-              <div class="notice-item__top">
-                <span class="notice-item__date">10 Novembre 2026</span>
-              </div>
-              <h3 class="notice-item__title">Pubblicate le fotografie dell'incontro d'autunno</h3>
-              <p>
-                Nella sezione Eventi e Foto sono disponibili tutti gli scatti realizzati durante l'ultima degustazione dedicata ai prodotti dell'orto flegreo.
-              </p>
-            </article>
-          </div>
+  <p class="timeline-loading-msg">Caricamento avvisi in corso...</p>
+</div>
 
           <!-- Card Canale WhatsApp -->
           <aside class="whatsapp-card">
@@ -220,30 +200,29 @@
     </section>
 
     <!-- 3. BOX RECAPITI DELL'ASSOCIAZIONE -->
-    <section class="section section--alt" id="recapiti">
-      <div class="wrap reveal">
-        <div class="section__header">
-          <div>
-            <h2 class="section__title">Recapiti e Sede dell'Associazione</h2>
-            <p class="section__subtitle">
-              Siamo attivi a Monte di Procida e in tutto il comprensorio flegreo. Contattaci per collaborazioni, proposte o informazioni.
-            </p>
-          </div>
-        </div>
-
+    <section class="section">
+      <div class="wrap">
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem;">
+          <!-- CARD 1: TELEFONO -->
           <div style="background-color: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 1.75rem; box-shadow: var(--shadow-card);">
-            <h3 style="font-family: var(--font-serif); font-size: 1.25rem; color: var(--color-primary); margin-bottom: 0.65rem;">Sede e Territorio</h3>
-            <p style="font-size: var(--text-sm); color: var(--color-text-muted); line-height: 1.6;">
-              Monte di Procida (NA)<br>
-              Campi Flegrei, Campania, Italia<br>
-              Le nostre attività si svolgono nei luoghi più suggestivi del comune e delle cantine partner.
+            <h3 style="font-family: var(--font-serif); font-size: 1.25rem; color: var(--color-primary); margin-bottom: 0.65rem;">Telefono</h3>
+            <p style="font-size: var(--text-sm); color: var(--color-text-muted); line-height: 1.6; margin-bottom: 1rem;">
+              Contattaci telefonicamente per informazioni o prenotazioni:
             </p>
+            <div class="footer-social-links">
+              <a href="tel:+393313513535" class="social-pill">
+                <span>+39 331 351 3535</span>
+              </a>
+              <a href="tel:+393332001381" class="social-pill">
+                <span>+39 333 200 1381</span>
+              </a>
+            </div>
           </div>
 
+          <!-- CARD 2: POSTA ELETTRONICA -->
           <div style="background-color: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 1.75rem; box-shadow: var(--shadow-card);">
             <h3 style="font-family: var(--font-serif); font-size: 1.25rem; color: var(--color-primary); margin-bottom: 0.65rem;">Posta Elettronica</h3>
-            <p style="font-size: var(--text-sm); color: var(--color-text-muted); line-height: 1.6; margin-bottom: 0.75rem;">
+            <p style="font-size: var(--text-sm); color: var(--color-text-muted); line-height: 1.6; margin-bottom: 1rem;">
               Per richieste informative generali, stampa e adesione soci:
             </p>
             <a href="mailto:flegreafoodlovers@gmail.com" style="font-weight: 700; color: var(--color-primary); text-decoration: underline;">
@@ -251,12 +230,13 @@
             </a>
           </div>
 
+          <!-- CARD 3: CANALI SOCIAL -->
           <div style="background-color: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 1.75rem; box-shadow: var(--shadow-card);">
-            <h3 style="font-family: var(--font-serif); font-size: 1.25rem; color: var(--color-primary); margin-bottom: 0.65rem;">Canali Social & Instant Chat</h3>
+            <h3 style="font-family: var(--font-serif); font-size: 1.25rem; color: var(--color-primary); margin-bottom: 0.65rem;">Canali Social</h3>
             <p style="font-size: var(--text-sm); color: var(--color-text-muted); line-height: 1.6; margin-bottom: 1rem;">
               Seguici sulle nostre pagine ufficiali per storie quotidiane e video:
             </p>
-            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+            <div class="footer-social-links">
               <a href="https://www.instagram.com/flegreafoodlovers?knvt=MWwwMmpjY2ZwcXIxMg==" target="_blank" rel="noopener noreferrer" class="social-pill">
                 <span>Instagram</span>
               </a>
@@ -271,8 +251,6 @@
         </div>
       </div>
     </section>
-  </main>
-
   <!-- FOOTER -->
   <footer class="site-footer" id="contatti">
     <div class="wrap">
@@ -280,7 +258,7 @@
         <div>
           <div class="brand" style="margin-bottom: 1rem;">
             <img
-              src="assets/img/logo-ffl.png"
+              src="assets/img/logo-ffl-natalizio.png"
               alt="Logo Flegrea Food Lovers"
               class="brand__logo"
               onerror="this.style.display='none'"

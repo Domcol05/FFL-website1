@@ -7,7 +7,7 @@ import {
   db,
   isFirebaseConfigured,
 } from './firebase-config.js';
-import { formatItalianDate, normalizeImageUrl, DEFAULT_PARKINGS } from './utils.js';
+import { applySiteAssets, formatItalianDate, normalizeImageUrl, DEFAULT_PARKINGS } from './utils.js';
 
 import {
   signInWithEmailAndPassword,
@@ -33,6 +33,7 @@ import {
 let cachedSubscribers = [];
 
 document.addEventListener('DOMContentLoaded', () => {
+  applySiteAssets();
   initTabs();
 
   if (!isFirebaseConfigured()) {

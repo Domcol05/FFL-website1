@@ -11,21 +11,27 @@
   <meta property="og:site_name" content="Flegrea Food Lovers">
   <meta property="og:title" content="Parcheggi — Flegrea Food Lovers (FFL)">
   <meta property="og:description" content="Informazioni aggiornate su dove parcheggiare a Monte di Procida per partecipare agli eventi di Flegrea Food Lovers.">
-  <meta property="og:image" content="assets/img/logo-ffl.png">
+  <meta property="og:image" content="assets/img/logo-ffl-natalizio.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="icon" type="image/png" href="assets/img/logo-ffl.png">
+  <link rel="icon" type="image/png" href="assets/img/logo-ffl-natalizio.png">
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
   <!-- BARRA AVVISI URGENTI -->
-  <div class="urgent-bar" id="urgentBanner" role="region" aria-label="Avviso importante">
-    
+  <div class="urgent-bar is-empty" id="urgentBanner" role="region" aria-label="Avviso importante">
+    <div class="wrap urgent-bar__inner">
+      <div class="urgent-bar__content">
+        <span class="urgent-bar__badge" id="urgentBannerBadge" hidden>Avviso</span>
+        <span id="urgentBannerText"></span>
+      </div>
+      <a href="avvisi.html" class="urgent-bar__link" id="urgentBannerLink" hidden>Leggi avviso</a>
+    </div>
   </div>
 
   <!-- HEADER PRINCIPALE -->
@@ -33,7 +39,7 @@
     <div class="wrap site-header__inner">
       <a href="index.html" class="brand" aria-label="Torna alla home di Flegrea Food Lovers">
         <img
-          src="assets/img/logo-ffl.png"
+          src="assets/img/logo-ffl-natalizio.png"
           alt="Logo Flegrea Food Lovers"
           class="brand__logo"
           onerror="this.style.display='none'"
@@ -105,30 +111,16 @@
   <main>
     <section class="page-intro">
       <div class="wrap hero-enter">
-        <span class="hero__eyebrow">Mobilità &amp; Sosta</span>
         <h1 class="page-intro__title">Parcheggi a Monte di Procida</h1>
         <p class="page-intro__lead">
           Elenco delle principali aree di sosta gratuite, su strisce blu e custodite a pagamento per raggiungere comodamente i nostri eventi.
         </p>
-      </div>
-    </section>
 
-    <section class="section section--alt">
-      <div class="wrap">
-        <div class="section__header">
-          <div>
-            <h2 class="section__title">Aree di Sosta Disponibili</h2>
-            <p class="section__subtitle">
-              Filtra per tipologia e apri subito le indicazioni su Google Maps.
-            </p>
-          </div>
-
-          <div class="filter-bar" role="group" aria-label="Filtra parcheggi per tipologia" id="parkingFilters">
-            <button type="button" class="filter-pill is-active" data-badge="all" aria-pressed="true">Tutti</button>
-            <button type="button" class="filter-pill" data-badge="free" aria-pressed="false">Gratuito</button>
-            <button type="button" class="filter-pill" data-badge="blue" aria-pressed="false">Strisce Blu</button>
-            <button type="button" class="filter-pill" data-badge="paid" aria-pressed="false">A pagamento</button>
-          </div>
+        <div class="filter-bar" role="group" aria-label="Filtra parcheggi per tipologia" id="parkingFilters" style="margin-block: 2rem 1.75rem;">
+          <button type="button" class="filter-pill is-active" data-badge="all" aria-pressed="true">Tutti</button>
+          <button type="button" class="filter-pill" data-badge="free" aria-pressed="false">Gratuito</button>
+          <button type="button" class="filter-pill" data-badge="blue" aria-pressed="false">Strisce Blu</button>
+          <button type="button" class="filter-pill" data-badge="paid" aria-pressed="false">A pagamento</button>
         </div>
 
         <div class="parkings-grid" id="parkingsGrid"></div>
@@ -142,7 +134,7 @@
         <div>
           <div class="brand" style="margin-bottom: 1rem;">
             <img
-              src="assets/img/logo-ffl.png"
+              src="assets/img/logo-ffl-natalizio.png"
               alt="Logo Flegrea Food Lovers"
               class="brand__logo"
               onerror="this.style.display='none'"
