@@ -1087,6 +1087,12 @@ input {
 }
 
 /* Rispetto delle preferenze utente per riduzione animazioni */
+@media (max-width: 768px) {
+  .xmas-bulb-item:not(:nth-child(3n + 1)) {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -2374,6 +2380,12 @@ body.is-christmas .footer-bottom::before {
   margin-bottom: 0.35rem;
 }
 
+@media (max-width: 768px) {
+  .xmas-bulb-item:not(:nth-child(3n + 1)) {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .xmas-bulb-item {
     animation: none;
@@ -2489,6 +2501,12 @@ body.is-christmas .footer-bottom::before {
 }
 
 /* Rispetto dell'accessibilità per chi preferisce movimento ridotto */
+@media (max-width: 768px) {
+  .xmas-bulb-item:not(:nth-child(3n + 1)) {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   .menu-toggle svg line,
@@ -2543,6 +2561,12 @@ body.is-christmas .footer-bottom::before {
   }
   100% {
     transform: translate3d(-12px, 102vh, 0);
+  }
+}
+
+@media (max-width: 768px) {
+  .xmas-bulb-item:not(:nth-child(3n + 1)) {
+    display: none;
   }
 }
 

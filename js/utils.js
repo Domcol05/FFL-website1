@@ -200,7 +200,7 @@ export function initSeasonalEffect() {
     const bulbCount =
       window.innerWidth < 768
         ? Math.max(6, Math.floor(window.innerWidth / 56))
-        : Math.max(12, Math.ceil(window.innerWidth / 52));
+        : Math.max(24, Math.ceil(window.innerWidth / 44));
     const colors = ['red', 'gold', 'green', 'warm'];
 
     for (let i = 0; i < bulbCount; i++) {
