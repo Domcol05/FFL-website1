@@ -6,6 +6,7 @@ import { db, isFirebaseConfigured } from './firebase-config.js';
 import {
   SITE_ASSETS,
   applySiteAssets,
+  initSeasonalEffect,
   formatItalianDate,
   downloadICSFile,
   normalizeImageUrl,
@@ -28,6 +29,7 @@ let countdownInterval = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
   applySiteAssets();
+  initSeasonalEffect();
   initMobileMenu();
   initScrollReveal();
   initCalendarButtons();

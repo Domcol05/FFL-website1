@@ -4,6 +4,7 @@
 
 import {
   applySiteAssets,
+  initSeasonalEffect,
   formatItalianDate,
   normalizeImageUrl,
   getOriginalDownloadUrl,
@@ -143,6 +144,7 @@ let lastFocusedElement = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
   applySiteAssets();
+  initSeasonalEffect();
   initMobileMenu();
   initFilters();
   initLightbox();
@@ -179,31 +181,28 @@ function initMobileMenu() {
 async function loadUrgentBanner() {
   try {
     const banner = document.getElementById('urgentBanner');
+    const bannerBadge = document.getElementById('urgentBannerBadge');
     const bannerText = document.getElementById('urgentBannerText');
+    const bannerLink = document.getElementById('urgentBannerLink');
     if (!banner || !bannerText) return;
 
     const q = query(collection(db, 'notices'), orderBy('createdAt', 'desc'));
     const snap = await getDocs(q);
-
-    if (snap.empty) {
-      banner.hidden = true;
-      return;
-    }
 
     const notices = [];
     snap.forEach((docSnap) => notices.push(docSnap.data()));
 
     const urgent = notices.find((n) => n.isUrgent);
     if (urgent) {
-      banner.hidden = false;
-      bannerText.textContent = `${urgent.title}: ${urgent.message} `;
-      const link = document.createElement('a');
-      link.href = 'avvisi.html';
-      link.className = 'urgent-bar__link';
-      link.textContent = 'Leggi dettagli';
-      bannerText.appendChild(link);
+      banner.classList.remove('is-empty');
+      if (bannerBadge) bannerBadge.hidden = false;
+      if (bannerLink) bannerLink.hidden = false;
+      bannerText.textContent = `${urgent.title}: ${urgent.message}`;
     } else {
-      banner.hidden = true;
+      banner.classList.add('is-empty');
+      if (bannerBadge) bannerBadge.hidden = true;
+      if (bannerLink) bannerLink.hidden = true;
+      bannerText.textContent = '';
     }
   } catch (err) {
     console.error('Errore lettura barra avvisi urgenti:', err);

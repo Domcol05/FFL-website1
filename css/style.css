@@ -535,20 +535,18 @@ input {
    5.1 SEZIONE CHI SIAMO
    ========================================================================== */
 .about-photo-frame {
-  position: relative;
-  border-radius: var(--radius-lg);
+  width: 100%;
+  aspect-ratio: 16 / 9; /* Imposta la stessa proporzione per tutte le foto */
   overflow: hidden;
-  aspect-ratio: 16 / 9;
-  background-color: var(--color-surface-alt);
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-lg, 16px);
 }
 
 .about-photo-frame img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  transition: transform var(--duration-slow) var(--ease-out);
+  object-fit: cover;       /* Riempie la cornice senza deformare i volti */
+  object-position: center; /* Centra l'inquadratura (puoi usare 'center 25%' se taglia le teste) */
+  display: block;
 }
 
 .about-photo-frame:hover img {
@@ -2347,4 +2345,42 @@ input {
 .urgent-bar.is-empty {
   min-height: 18px;
   padding-block: 0;
+}
+
+/* ==========================================================================
+   ANIMAZIONE NATALIZIA (NEVE SOFT)
+   ========================================================================== */
+.snow-container {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+  overflow: hidden;
+}
+
+.snowflake {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(255, 248, 235, 0.35) 100%);
+  box-shadow: 0 0 6px rgba(107, 29, 47, 0.12);
+  animation: snowfall linear infinite;
+}
+
+@keyframes snowfall {
+  0% {
+    transform: translate3d(0, -10px, 0);
+  }
+  50% {
+    transform: translate3d(18px, 50vh, 0);
+  }
+  100% {
+    transform: translate3d(-12px, 102vh, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow-container {
+    display: none;
+  }
 }

@@ -3,12 +3,24 @@
    ========================================================================== */
 
 /**
+ * Restituisce true dal 1° dicembre al 7 gennaio inclusi (a cavallo d'anno)
+ */
+export function isChristmasSeason(date = new Date()) {
+  const d = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(d.getTime())) return false;
+  const month = d.getMonth();
+  const day = d.getDate();
+  return (month === 11 && day >= 1) || (month === 0 && day <= 7);
+}
+
+/**
  * Configurazione centralizzata delle risorse grafiche condivise (Single Source of Truth)
  */
 export const SITE_ASSETS = {
-  logo: 'assets/img/logo-ffl-natalizio.png',
-  aboutPhoto:
-    'https://images.unsplash.com/photo-1543007630-9710e4a00a20?auto=format&fit=crop&w=1600&q=80',
+  logo: isChristmasSeason()
+    ? 'assets/img/logo-ffl-natalizio.png'
+    : 'assets/img/logo-ffl.png',
+  aboutPhoto: 'assets/img/foto-gruppo-chi-siamo.jpeg',
 };
 
 /**
@@ -150,6 +162,41 @@ export function getOriginalDownloadUrl(rawUrl) {
   }
 
   return url;
+}
+
+export function initSeasonalEffect() {
+  if (!isChristmasSeason()) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (document.getElementById('snowContainer')) return;
+
+  const container = document.createElement('div');
+  container.id = 'snowContainer';
+  container.className = 'snow-container';
+  container.setAttribute('aria-hidden', 'true');
+
+  const count = window.innerWidth < 768 ? 18 : 32;
+
+  for (let i = 0; i < count; i++) {
+    const flake = document.createElement('span');
+    flake.className = 'snowflake';
+
+    const size = (Math.random() * 4 + 3).toFixed(1);
+    const left = (Math.random() * 100).toFixed(2);
+    const duration = (Math.random() * 7 + 8).toFixed(2);
+    const delay = (Math.random() * -15).toFixed(2);
+    const opacity = (Math.random() * 0.45 + 0.35).toFixed(2);
+
+    flake.style.width = `${size}px`;
+    flake.style.height = `${size}px`;
+    flake.style.left = `${left}%`;
+    flake.style.opacity = opacity;
+    flake.style.animationDuration = `${duration}s`;
+    flake.style.animationDelay = `${delay}s`;
+
+    container.appendChild(flake);
+  }
+
+  document.body.appendChild(container);
 }
 
 /**
