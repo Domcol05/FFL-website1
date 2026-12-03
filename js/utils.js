@@ -166,6 +166,54 @@ export function getOriginalDownloadUrl(rawUrl) {
 
 export function initSeasonalEffect() {
   if (!isChristmasSeason()) return;
+
+  document.body.classList.add('is-christmas');
+
+  // 1. Filo ondeggiante di lampadine natalizie sotto l'header
+  const header = document.querySelector('header.site-header') || document.querySelector('header');
+  if (header && !header.querySelector('.xmas-garland')) {
+    const garland = document.createElement('div');
+    garland.className = 'xmas-garland';
+    garland.setAttribute('aria-hidden', 'true');
+
+    // Filo curvo continuo in SVG
+    const wireSvg = `
+      <svg class="xmas-garland__wire" width="100%" height="22" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="xmasWirePattern" width="160" height="22" patternUnits="userSpaceOnUse">
+            <path d="M0,2 Q40,16 80,4 Q120,16 160,2" fill="none" stroke="#351827" stroke-width="2" />
+            <g transform="translate(80,4)">
+              <path d="M-7,-2 Q-3,-6 0,0 Q-4,3 -7,-2 Z" fill="#2b6e3f" />
+              <path d="M7,-2 Q3,-6 0,0 Q4,3 7,-2 Z" fill="#2b6e3f" />
+              <circle cx="0" cy="0" r="2.2" fill="#d62828" />
+            </g>
+          </pattern>
+        </defs>
+        <rect width="100%" height="22" fill="url(#xmasWirePattern)" />
+      </svg>
+    `;
+    garland.innerHTML = wireSvg;
+
+    // Lampadine dinamiche distribuite su tutta la larghezza con oscillazione e scintillio sfalsati
+    const bulbsRow = document.createElement('div');
+    bulbsRow.className = 'xmas-garland__bulbs';
+    const bulbCount = Math.max(12, Math.ceil(window.innerWidth / 52));
+    const colors = ['red', 'gold', 'green', 'warm'];
+
+    for (let i = 0; i < bulbCount; i++) {
+      const color = colors[i % colors.length];
+      const bulb = document.createElement('span');
+      bulb.className = `xmas-bulb-item xmas-bulb-item--${color}`;
+      bulb.style.animationDelay = `${((i % 5) * 0.45).toFixed(2)}s, ${((i % 4) * 0.6).toFixed(2)}s`;
+      bulb.style.marginTop = i % 2 === 0 ? '4px' : '10px';
+      bulbsRow.appendChild(bulb);
+    }
+
+    garland.appendChild(bulbsRow);
+    header.appendChild(garland);
+  }
+
+  // 2. Effetto neve discreto
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   if (document.getElementById('snowContainer')) return;
 
