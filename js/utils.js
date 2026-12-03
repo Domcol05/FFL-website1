@@ -197,7 +197,10 @@ export function initSeasonalEffect() {
     // Lampadine dinamiche distribuite su tutta la larghezza con oscillazione e scintillio sfalsati
     const bulbsRow = document.createElement('div');
     bulbsRow.className = 'xmas-garland__bulbs';
-    const bulbCount = Math.max(12, Math.ceil(window.innerWidth / 52));
+    const bulbCount =
+      window.innerWidth < 768
+        ? Math.max(6, Math.floor(window.innerWidth / 56))
+        : Math.max(12, Math.ceil(window.innerWidth / 52));
     const colors = ['red', 'gold', 'green', 'warm'];
 
     for (let i = 0; i < bulbCount; i++) {
