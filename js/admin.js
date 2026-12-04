@@ -7,7 +7,9 @@ import {
   db,
   isFirebaseConfigured,
 } from './firebase-config.js';
-import { applySiteAssets, formatItalianDate, normalizeImageUrl, DEFAULT_PARKINGS } from './utils.js';
+import { applySiteAssets, formatItalianDate, normalizeImageUrl, DEFAULT_PARKINGS, escapeHtml, safeUrl, isEventPast } from './utils.js';
+
+const PUBLIC_INDEX_URL = new URL('./index.html', window.location.href).href;
 
 import {
   signInWithEmailAndPassword,
@@ -18,6 +20,7 @@ import {
 import {
   collection,
   addDoc,
+  setDoc,
   getDocs,
   deleteDoc,
   updateDoc,
@@ -138,13 +141,20 @@ function initEventForm() {
     DEFAULT_PARKINGS.forEach((p) => {
       const label = document.createElement('label');
       label.className = 'parking-checkbox-item';
-      label.innerHTML = `
-        <input type="checkbox" name="eventParkings" value="${p.id}">
-        <span>
-          <strong>${p.name}</strong>
-          <small>${p.type}</small>
-        </span>
-      `;
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.name = 'eventParkings';
+      checkbox.value = p.id;
+
+      const textWrap = document.createElement('span');
+      const strong = document.createElement('strong');
+      strong.textContent = p.name;
+      const small = document.createElement('small');
+      small.textContent = p.type;
+      textWrap.append(strong, small);
+
+      label.append(checkbox, textWrap);
       parkingsContainer.appendChild(label);
     });
   }
@@ -259,19 +269,21 @@ function resetEventForm() {
 
 async function loadEvents() {
   const list = document.getElementById('adminEventsList');
+  const feedback = document.getElementById('eventFeedback');
   list.innerHTML = '';
 
-  const q = query(collection(db, 'events'), orderBy('dateStart', 'desc'));
-  const snap = await getDocs(q);
+  try {
+    const q = query(collection(db, 'events'), orderBy('dateStart', 'desc'));
+    const snap = await getDocs(q);
 
-  if (snap.empty) {
-    list.textContent = 'Nessun evento ancora pubblicato.';
-    return;
-  }
+    if (snap.empty) {
+      list.textContent = 'Nessun evento ancora pubblicato.';
+      return;
+    }
 
-  const now = Date.now();
+    const now = Date.now();
 
-  snap.forEach((docSnap) => {
+    snap.forEach((docSnap) => {
     const ev = docSnap.data();
     const id = docSnap.id;
     const isPast = new Date(ev.dateStart).getTime() < now;
@@ -324,8 +336,9 @@ async function loadEvents() {
       document.getElementById('eventDescription').value = ev.description || '';
 
       const coverPreview = document.getElementById('coverPreviewImg');
-      if (ev.coverUrl) {
-        coverPreview.src = ev.coverUrl;
+      const safeCover = safeUrl(ev.coverUrl);
+      if (safeCover) {
+        coverPreview.src = safeCover;
         coverPreview.hidden = false;
       } else {
         coverPreview.hidden = true;
@@ -348,7 +361,7 @@ async function loadEvents() {
     if (ev.phone) {
       waText += `\n📞 Info e prenotazioni: ${ev.phone}`;
     }
-    waText += `\n\n${ev.description}\n\n👉 Info e foto su: ${window.location.origin}/index.html`;
+    waText += `\n\n${ev.description}\n\n👉 Info e foto su: ${PUBLIC_INDEX_URL}`;
     waBtn.href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
     waBtn.target = '_blank';
     waBtn.rel = 'noopener noreferrer';
@@ -368,8 +381,14 @@ async function loadEvents() {
     delBtn.textContent = 'Elimina';
     delBtn.addEventListener('click', async () => {
       if (!confirm(`Vuoi eliminare definitivamente "${ev.title}"?`)) return;
-      await deleteDoc(doc(db, 'events', id));
-      await loadEvents();
+      delBtn.disabled = true;
+      try {
+        await deleteDoc(doc(db, 'events', id));
+        await loadEvents();
+      } catch (err) {
+        showFeedback(feedback, 'Errore durante l’eliminazione dell’evento: ' + (err.message || ''), 'error');
+        delBtn.disabled = false;
+      }
     });
 
     actions.append(editBtn, waBtn, toggleGalleryBtn, delBtn);
@@ -484,6 +503,10 @@ async function loadEvents() {
     card.append(head, meta, actions, adder);
     list.appendChild(card);
   });
+  } catch (err) {
+    list.textContent = 'Impossibile caricare gli eventi al momento.';
+    showFeedback(feedback, 'Errore caricamento eventi: ' + (err.message || ''), 'error');
+  }
 }
 
 /* 5. Gestione Avvisi (Creazione, Modifica & Condivisione) */
@@ -503,12 +526,14 @@ function initNoticeForm() {
       const editingNoticeId = document.getElementById('editingNoticeId').value.trim();
       const title = document.getElementById('noticeTitle').value.trim();
       const message = document.getElementById('noticeMessage').value.trim();
+      const expiresAt = document.getElementById('noticeExpiresAt').value;
       const isUrgent = document.getElementById('noticeIsUrgent').checked;
       const sourceUrl = document.getElementById('noticeSourceUrl').value.trim();
 
       const noticeData = {
         title,
         message,
+        expiresAt: expiresAt || '',
         isUrgent,
         ...(sourceUrl ? { sourceUrl } : {}),
       };
@@ -543,6 +568,7 @@ function resetNoticeForm() {
   form.reset();
   document.getElementById('editingNoticeId').value = '';
   document.getElementById('noticeSourceUrl').value = '';
+  document.getElementById('noticeExpiresAt').value = '';
   clearAiMissingHighlights(form);
   document.getElementById('noticePanelTitle').textContent = 'Nuovo Avviso o Comunicato';
   document.getElementById('noticeSubmitBtn').querySelector('span').textContent = 'Pubblica Avviso';
@@ -551,17 +577,19 @@ function resetNoticeForm() {
 
 async function loadNotices() {
   const list = document.getElementById('adminNoticesList');
+  const feedback = document.getElementById('noticeFeedback');
   list.innerHTML = '';
 
-  const q = query(collection(db, 'notices'), orderBy('createdAt', 'desc'));
-  const snap = await getDocs(q);
+  try {
+    const q = query(collection(db, 'notices'), orderBy('createdAt', 'desc'));
+    const snap = await getDocs(q);
 
-  if (snap.empty) {
-    list.textContent = 'Nessun avviso pubblicato.';
-    return;
-  }
+    if (snap.empty) {
+      list.textContent = 'Nessun avviso pubblicato.';
+      return;
+    }
 
-  snap.forEach((docSnap) => {
+    snap.forEach((docSnap) => {
     const n = docSnap.data();
     const id = docSnap.id;
 
@@ -600,6 +628,7 @@ async function loadNotices() {
       document.getElementById('editingNoticeId').value = id;
       document.getElementById('noticeTitle').value = n.title || '';
       document.getElementById('noticeMessage').value = n.message || '';
+      document.getElementById('noticeExpiresAt').value = n.expiresAt || '';
       document.getElementById('noticeIsUrgent').checked = Boolean(n.isUrgent);
 
       document.getElementById('noticePanelTitle').textContent = 'Modifica Avviso';
@@ -629,7 +658,7 @@ async function loadNotices() {
 
     // 3. Invio formattato su WhatsApp
     const waShare = document.createElement('a');
-    const waText = `🍷 *FLEGREA FOOD LOVERS — AVVISO*\n\n*${n.title}*\n${n.message}\n\nDettagli sul sito: ${window.location.origin}/index.html`;
+    const waText = `🍷 *FLEGREA FOOD LOVERS — AVVISO*\n\n*${n.title}*\n${n.message}\n\nDettagli sul sito: ${PUBLIC_INDEX_URL}`;
     waShare.href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
     waShare.target = '_blank';
     waShare.rel = 'noopener noreferrer';
@@ -643,14 +672,24 @@ async function loadNotices() {
     delBtn.textContent = 'Elimina';
     delBtn.addEventListener('click', async () => {
       if (!confirm(`Eliminare l'avviso "${n.title}"?`)) return;
-      await deleteDoc(doc(db, 'notices', id));
-      await loadNotices();
+      delBtn.disabled = true;
+      try {
+        await deleteDoc(doc(db, 'notices', id));
+        await loadNotices();
+      } catch (err) {
+        showFeedback(feedback, 'Errore durante l’eliminazione dell’avviso: ' + (err.message || ''), 'error');
+        delBtn.disabled = false;
+      }
     });
 
     actions.append(editBtn, urgentToggleBtn, waShare, delBtn);
     card.append(head, body, actions);
     list.appendChild(card);
   });
+  } catch (err) {
+    list.textContent = 'Impossibile caricare gli avvisi al momento.';
+    showFeedback(feedback, 'Errore caricamento avvisi: ' + (err.message || ''), 'error');
+  }
 }
 
 /* 6. Aggiunta Manuale Iscritto (Eventi dal vivo) */
@@ -674,11 +713,13 @@ function initManualSubscriberForm() {
     }
 
     try {
-      await addDoc(collection(db, 'subscribers'), {
+      await setDoc(doc(db, 'subscribers', email), {
         email,
         name: name || '',
+        consent: true,
+        consentAt: serverTimestamp(),
+        consentTextVersion: 'v1',
         source: 'manuale_direttivo',
-        subscribedAt: serverTimestamp(),
       });
 
       form.reset();
@@ -696,20 +737,22 @@ function initManualSubscriberForm() {
 async function loadSubscribers() {
   const list = document.getElementById('subscribersList');
   const countLabel = document.getElementById('subscribersCountLabel');
+  const feedback = document.getElementById('subscribersFeedback');
   list.innerHTML = '';
   cachedSubscribers = [];
 
-  const q = query(collection(db, 'subscribers'), orderBy('subscribedAt', 'desc'));
-  const snap = await getDocs(q);
+  try {
+    const q = query(collection(db, 'subscribers'), orderBy('subscribedAt', 'desc'));
+    const snap = await getDocs(q);
 
-  countLabel.textContent = `Totale iscritti: ${snap.size}`;
+    countLabel.textContent = `Totale iscritti: ${snap.size}`;
 
-  if (snap.empty) {
-    list.textContent = 'Nessun iscritto registrato al momento.';
-    return;
-  }
+    if (snap.empty) {
+      list.textContent = 'Nessun iscritto registrato al momento.';
+      return;
+    }
 
-  snap.forEach((docSnap) => {
+    snap.forEach((docSnap) => {
     const sub = docSnap.data();
     const id = docSnap.id;
     cachedSubscribers.push(sub);
@@ -735,13 +778,23 @@ async function loadSubscribers() {
     delBtn.textContent = 'Rimuovi';
     delBtn.addEventListener('click', async () => {
       if (!confirm(`Rimuovere ${sub.email} dalla lista?`)) return;
-      await deleteDoc(doc(db, 'subscribers', id));
-      await loadSubscribers();
+      delBtn.disabled = true;
+      try {
+        await deleteDoc(doc(db, 'subscribers', id));
+        await loadSubscribers();
+      } catch (err) {
+        showFeedback(feedback, 'Errore durante la rimozione dell’iscritto: ' + (err.message || ''), 'error');
+        delBtn.disabled = false;
+      }
     });
 
     row.append(info, delBtn);
     list.appendChild(row);
   });
+  } catch (err) {
+    list.textContent = 'Impossibile caricare gli iscritti al momento.';
+    showFeedback(feedback, 'Errore caricamento iscritti: ' + (err.message || ''), 'error');
+  }
 }
 
 function initSubscriberExports() {
@@ -758,8 +811,15 @@ function initSubscriberExports() {
 
   csvBtn.addEventListener('click', () => {
     if (!cachedSubscribers.length) return;
-    const rows = ['Email,Nome', ...cachedSubscribers.map((s) => `"${s.email}","${s.name || ''}"`)];
-    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const escapeCsv = (val) => {
+      let str = String(val ?? '');
+      if (/^[=+\-@]/.test(str)) {
+        str = `'${str}`;
+      }
+      return `"${str.replace(/"/g, '""')}"`;
+    };
+    const rows = ['Email,Nome', ...cachedSubscribers.map((s) => `${escapeCsv(s.email)},${escapeCsv(s.name || '')}`)];
+    const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -969,13 +1029,16 @@ function renderAiResultPanel(container, result, isDuplicate) {
     manual_only: 'Solo testo/locandina manuale',
   };
 
+  const safeStatus = escapeHtml(fetchStatus);
+  const safeStatusLabel = escapeHtml(statusLabels[fetchStatus] || fetchStatus);
+
   let html = `
     <div class="ai-result-header">
       <div class="ai-status-group">
-        <span class="ai-status-badge ai-status-badge--${fetchStatus}">
-          ${statusLabels[fetchStatus] || fetchStatus}
+        <span class="ai-status-badge ai-status-badge--${safeStatus}">
+          ${safeStatusLabel}
         </span>
-        ${confidencePct !== null ? `<span class="ai-confidence">Affidabilità AI: ${confidencePct}%</span>` : ''}
+        ${confidencePct !== null ? `<span class="ai-confidence">Affidabilità AI: ${escapeHtml(confidencePct)}%</span>` : ''}
       </div>
     </div>
   `;
@@ -993,7 +1056,7 @@ function renderAiResultPanel(container, result, isDuplicate) {
       <div class="ai-warnings-box">
         <strong>Avvisi:</strong>
         <ul class="ai-warnings-list">
-          ${warnings.map((w) => `<li>${w}</li>`).join('')}
+          ${warnings.map((w) => `<li>${escapeHtml(w)}</li>`).join('')}
         </ul>
       </div>
     `;
@@ -1004,7 +1067,7 @@ function renderAiResultPanel(container, result, isDuplicate) {
       <div class="ai-missing-box">
         <strong>Campi mancanti (non inventati dall'AI, da verificare):</strong>
         <ul class="ai-missing-list">
-          ${missingFields.map((f) => `<li>${f}</li>`).join('')}
+          ${missingFields.map((f) => `<li>${escapeHtml(f)}</li>`).join('')}
         </ul>
       </div>
     `;

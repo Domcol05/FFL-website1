@@ -14,18 +14,24 @@ import {
   initBackToTop,
   openPosterLightbox,
   openEventDetailsModal,
+  isEventPast,
+  isNoticeExpired,
 } from './utils.js';
 
 import {
   collection,
-  addDoc,
+  doc,
+  setDoc,
   getDocs,
   query,
+  where,
   orderBy,
+  limit,
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 
 let countdownInterval = null;
+let hasReloadedAfterZero = false;
 
 document.addEventListener('DOMContentLoaded', async () => {
   applySiteAssets();
@@ -74,6 +80,9 @@ function startCountdown(targetDateStr) {
   if (countdownInterval) clearInterval(countdownInterval);
 
   const targetTime = new Date(targetDateStr).getTime();
+  if (targetTime > Date.now()) {
+    hasReloadedAfterZero = false;
+  }
   const pad = (n) => String(Math.max(0, n)).padStart(2, '0');
 
   function update() {
@@ -83,6 +92,14 @@ function startCountdown(targetDateStr) {
       hoursEl.textContent = '00';
       minutesEl.textContent = '00';
       secondsEl.textContent = '00';
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+      if (!hasReloadedAfterZero) {
+        hasReloadedAfterZero = true;
+        loadHeroNextEvent();
+      }
       return;
     }
 
@@ -97,12 +114,16 @@ function startCountdown(targetDateStr) {
 }
 
 /* 3. Lettura Avvisi Reali da Firestore */
-/* 3. Lettura Avvisi Reali da Firestore */
-/* 3. Lettura Avvisi Reali da Firestore */
 async function loadLiveNotices() {
   try {
-    const q = query(collection(db, 'notices'), orderBy('createdAt', 'desc'));
-    const snap = await getDocs(q);
+    const qNotices = query(collection(db, 'notices'), orderBy('createdAt', 'desc'), limit(3));
+    const qUrgent = query(
+      collection(db, 'notices'),
+      where('isUrgent', '==', true),
+      orderBy('createdAt', 'desc'),
+      limit(1)
+    );
+    const [snap, urgentSnap] = await Promise.all([getDocs(qNotices), getDocs(qUrgent)]);
 
     const banner = document.getElementById('urgentBanner');
     const bannerBadge = document.getElementById('urgentBannerBadge');
@@ -111,9 +132,13 @@ async function loadLiveNotices() {
     const container = document.getElementById('noticesContainer');
 
     const notices = [];
-    snap.forEach((docSnap) => notices.push(docSnap.data()));
+    snap.forEach((docSnap) => {
+      const n = docSnap.data();
+      if (!isNoticeExpired(n)) notices.push(n);
+    });
 
-    const urgent = notices.find((n) => n.isUrgent);
+    const urgentCandidate = !urgentSnap.empty ? urgentSnap.docs[0].data() : null;
+    const urgent = urgentCandidate && !isNoticeExpired(urgentCandidate) ? urgentCandidate : null;
     if (banner && bannerText) {
       if (urgent) {
         banner.classList.remove('is-empty');
@@ -233,7 +258,7 @@ async function loadHeroNextEvent() {
 
     if (!allEvents.length) return;
 
-    const nextIndex = allEvents.findIndex((ev) => new Date(ev.dateStart).getTime() >= now);
+    const nextIndex = allEvents.findIndex((ev) => !isEventPast(ev, now));
     if (nextIndex === -1) {
       updateHeroSpotlight(allEvents[allEvents.length - 1], true);
       const cdTitle = document.getElementById('countdownEventTitle');
@@ -285,6 +310,7 @@ function initCalendarButtons() {
       end: btn.dataset.end,
       location: btn.dataset.location,
       description: btn.dataset.desc,
+      uid: btn.dataset.id || btn.dataset.uid,
     });
   });
 }
@@ -324,10 +350,14 @@ function initNewsletterForm() {
 
     try {
       if (isFirebaseConfigured()) {
-        await addDoc(collection(db, 'subscribers'), {
-          email,
+        const emailNormalizzata = email.trim().toLowerCase();
+        await setDoc(doc(db, 'subscribers', emailNormalizzata), {
+          email: emailNormalizzata,
           name,
-          subscribedAt: serverTimestamp(),
+          consent: true,
+          consentAt: serverTimestamp(),
+          consentTextVersion: 'v1',
+          source: 'sito',
         });
       }
 

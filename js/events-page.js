@@ -12,6 +12,8 @@ import {
   initBackToTop,
   openPosterLightbox,
   openEventDetailsModal,
+  isEventPast,
+  isNoticeExpired,
 } from './utils.js';
 import { db, isFirebaseConfigured } from './firebase-config.js';
 import {
@@ -21,110 +23,10 @@ import {
   orderBy,
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 
-/* Dati dimostrativi usati come fallback se Firebase non è configurato */
-const DEMO_UPCOMING_EVENTS = [
-  {
-    id: 'evt-1',
-    title: 'Serata della Cicerchia & Falanghina',
-    category: 'Degustazione',
-    dateStart: '2026-12-12T20:00:00',
-    dateEnd: '2026-12-12T23:30:00',
-    location: 'Belvedere di Monte di Procida',
-    phone: '333 123 4567',
-    participationInfo: 'Ingresso libero con degustazione',
-    mapsUrl: 'https://maps.google.com/?q=Belvedere+Monte+di+Procida',
-    coverUrl: 'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=900&q=80',
-    description:
-      'Percorso dedicato ai legumi antichi dei Campi Flegrei abbinati ai vini delle cantine locali, con racconto dei produttori del territorio.',
-  },
-  {
-    id: 'evt-2',
-    title: 'Passeggiata del Gusto ad Acquamorta',
-    category: 'Incontro',
-    dateStart: '2026-12-20T11:00:00',
-    dateEnd: '2026-12-20T14:00:00',
-    location: 'Marina di Acquamorta, Monte di Procida',
-    phone: '333 987 6543',
-    participationInfo: 'Partecipazione aperta',
-    mapsUrl: 'https://maps.google.com/?q=Marina+di+Acquamorta+Monte+di+Procida',
-    coverUrl: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=80',
-    description:
-      'Mattinata sul mare tra pescato locale, pane cafone e dolci della tradizione natalizia flegrea in compagnia dei soci FFL.',
-  },
-  {
-    id: 'evt-3',
-    title: 'Festa del Mandarino dei Campi Flegrei',
-    category: 'Festa',
-    dateStart: '2027-01-17T10:30:00',
-    dateEnd: '2027-01-17T16:00:00',
-    location: 'Piazza XXVII Gennaio, Monte di Procida',
-    phone: '333 555 7890',
-    participationInfo: 'Ingresso libero',
-    mapsUrl: 'https://maps.google.com/?q=Piazza+XXVII+Gennaio+Monte+di+Procida',
-    coverUrl: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=80',
-    description:
-      'Esposizione degli agrumi flegrei, preparazione dal vivo di marmellate e liquori artigianali e assaggi aperti a tutta la cittadinanza.',
-  },
-];
-
-const DEMO_PAST_EVENTS = [
-  {
-    id: 'past-1',
-    title: 'Sapori d’Autunno sulle Terrazze Flegree',
-    dateLabel: '18 Ottobre 2026',
-    location: 'Monte di Procida',
-    summary:
-      'Oltre 180 partecipanti hanno preso parte alla serata dedicata alle ricette contadine d’autunno, tra vellutate di zucca locale, castagne e Piedirosso.',
-    photos: [
-      {
-        url: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1200&q=80',
-        alt: 'Piatto autunnale della tradizione flegrea impiattato durante la serata FFL',
-      },
-      {
-        url: 'https://images.unsplash.com/photo-1528605248644-14dd04022da1?auto=format&fit=crop&w=1200&q=80',
-        alt: 'Partecipanti riuniti a tavola durante la degustazione serale',
-      },
-      {
-        url: 'https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?auto=format&fit=crop&w=1200&q=80',
-        alt: 'Calici di vino rosso flegreo al tramonto',
-      },
-      {
-        url: 'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=1200&q=80',
-        alt: 'Pasta fresca artigianale servita ai soci',
-      },
-    ],
-  },
-  {
-    id: 'past-2',
-    title: 'Tramonto sul Canale di Procida: Pane, Olio e Alici',
-    dateLabel: '12 Settembre 2026',
-    location: 'Belvedere Stupor Mundi, Monte di Procida',
-    summary:
-      'Incontro dedicato al pesce azzurro del nostro mare e all’olio extravergine delle colline flegree, accompagnato dal racconto dei pescatori locali.',
-    photos: [
-      {
-        url: 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=1200&q=80',
-        alt: 'Antipasti di mare preparati con pescato locale',
-      },
-      {
-        url: 'https://images.unsplash.com/photo-1515003197210-e0cd71810b5f?auto=format&fit=crop&w=1200&q=80',
-        alt: 'Bruschette con olio extravergine e pomodorini del territorio',
-      },
-      {
-        url: 'https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1200&q=80',
-        alt: 'Momento conviviale all’aperto durante l’aperitivo serale',
-      },
-      {
-        url: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1200&q=80',
-        alt: 'Tavola allestita per la degustazione serale FFL',
-      },
-    ],
-  },
-];
-
-/* Array dinamici correnti (popolati da Firestore o fallback demo) */
-let activeTimelineEvents = [...DEMO_UPCOMING_EVENTS];
-let activePastEvents = [...DEMO_PAST_EVENTS];
+/* Array dinamici correnti (popolati da Firestore) */
+let activeTimelineEvents = [];
+let activePastEvents = [];
+let eventsLoadError = false;
 
 /* Stato del Carosello Cronologico Orizzontale */
 const timelineState = {
@@ -153,6 +55,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (isFirebaseConfigured()) {
     await Promise.all([loadUrgentBanner(), loadEventsFromFirestore()]);
   } else {
+    eventsLoadError = true;
+    activeTimelineEvents = [];
+    activePastEvents = [];
     renderEventsTimeline('all');
     renderPastEvents();
   }
@@ -192,7 +97,7 @@ async function loadUrgentBanner() {
     const notices = [];
     snap.forEach((docSnap) => notices.push(docSnap.data()));
 
-    const urgent = notices.find((n) => n.isUrgent);
+    const urgent = notices.find((n) => n.isUrgent && !isNoticeExpired(n));
     if (urgent) {
       banner.classList.remove('is-empty');
       if (bannerBadge) bannerBadge.hidden = false;
@@ -238,8 +143,7 @@ async function loadEventsFromFirestore() {
         allEvents.push(eventItem);
       }
 
-      const eventTime = new Date(data.dateStart).getTime();
-      if (Number.isNaN(eventTime) || eventTime < now) {
+      if (isEventPast(eventItem, now)) {
         past.push(eventItem);
       }
     });
@@ -274,9 +178,10 @@ async function loadEventsFromFirestore() {
     renderEventsTimeline('all');
     renderPastEvents();
   } catch (err) {
-    console.error('Errore caricamento eventi da Firestore, utilizzo fallback demo:', err);
-    activeTimelineEvents = [...DEMO_UPCOMING_EVENTS];
-    activePastEvents = [...DEMO_PAST_EVENTS];
+    console.error('Errore caricamento eventi da Firestore:', err);
+    eventsLoadError = true;
+    activeTimelineEvents = [];
+    activePastEvents = [];
     renderEventsTimeline('all');
     renderPastEvents();
   }
@@ -326,8 +231,9 @@ function renderEventsTimeline(categoryFilter) {
       emptyMsg.style.color = 'var(--color-primary)';
       emptyMsg.style.fontWeight = '600';
       emptyMsg.style.marginBottom = '1.25rem';
-      emptyMsg.textContent =
-        activeTimelineEvents.length === 0
+      emptyMsg.textContent = eventsLoadError
+        ? 'Non riusciamo a caricare gli eventi in questo momento. Riprova tra qualche minuto.'
+        : activeTimelineEvents.length === 0
           ? 'Nessun evento in programma al momento. Iscriviti agli avvisi per restare aggiornato!'
           : 'Nessun evento disponibile per questa categoria al momento.';
 
@@ -350,13 +256,13 @@ function renderEventsTimeline(categoryFilter) {
   }
 
   const now = Date.now();
-  let nextIndex = filtered.findIndex((ev) => new Date(ev.dateStart).getTime() >= now);
+  let nextIndex = filtered.findIndex((ev) => !isEventPast(ev, now));
   if (nextIndex === -1) {
     nextIndex = filtered.length - 1;
   }
 
   filtered.forEach((ev, index) => {
-    const isPast = new Date(ev.dateStart).getTime() < now;
+    const isPast = isEventPast(ev, now);
 
     const slide = document.createElement('div');
     slide.className = index === nextIndex ? 'events-timeline__slide is-active' : 'events-timeline__slide is-side';

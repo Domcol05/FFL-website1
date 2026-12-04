@@ -3,6 +3,55 @@
    ========================================================================== */
 
 /**
+ * Converte null/undefined in stringa vuota ed esegue l'escape delle entità HTML
+ */
+export function escapeHtml(value) {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Accetta solo URL che iniziano con http:// o https://, altrimenti restituisce stringa vuota
+ */
+export function safeUrl(value) {
+  if (!value || typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return '';
+}
+
+/**
+ * Restituisce true se l'evento è concluso (usa dateEnd se valida, altrimenti dateStart + 3 ore)
+ */
+export function isEventPast(ev, now = Date.now()) {
+  if (!ev) return false;
+  if (ev.dateEnd) {
+    const endMs = new Date(ev.dateEnd).getTime();
+    if (!Number.isNaN(endMs)) return endMs < now;
+  }
+  if (ev.dateStart) {
+    const startMs = new Date(ev.dateStart).getTime();
+    if (!Number.isNaN(startMs)) return startMs + 3 * 60 * 60 * 1000 < now;
+  }
+  return false;
+}
+
+/**
+ * Restituisce true se l'avviso ha una scadenza (expiresAt) già superata
+ */
+export function isNoticeExpired(notice, now = Date.now()) {
+  if (!notice || !notice.expiresAt) return false;
+  const expMs = new Date(`${notice.expiresAt}T23:59:59`).getTime();
+  if (Number.isNaN(expMs)) return false;
+  return expMs < now;
+}
+
+/**
  * Restituisce true dal 1° dicembre al 7 gennaio inclusi (a cavallo d'anno)
  */
 export function isChristmasSeason(date = new Date()) {
@@ -89,12 +138,38 @@ function toICSDate(dateInput) {
 /**
  * Genera e scarica un file .ics compatibile con Apple Calendar, Google Calendar e Outlook
  */
-export function downloadICSFile({ title, start, end, location, description }) {
+export function downloadICSFile({ title, start, end, location, description, uid }) {
   const dtStart = toICSDate(start);
   const dtEnd = end ? toICSDate(end) : toICSDate(new Date(new Date(start).getTime() + 3 * 60 * 60 * 1000));
   const now = toICSDate(new Date());
 
-  const cleanText = (str = '') => String(str).replace(/\r?\n/g, '\\n').replace(/,/g, '\\,');
+  const cleanText = (str = '') =>
+    String(str)
+      .replace(/\\/g, '\\\\')
+      .replace(/;/g, '\\;')
+      .replace(/,/g, '\\,')
+      .replace(/\r?\n/g, '\\n');
+
+  const foldLine = (line) => {
+    if (line.length <= 75) return line;
+    const chunks = [line.slice(0, 75)];
+    let i = 75;
+    while (i < line.length) {
+      chunks.push(' ' + line.slice(i, i + 74));
+      i += 74;
+    }
+    return chunks.join('\r\n');
+  };
+
+  const slug =
+    String(title || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'evento-ffl';
+
+  const resolvedUid = uid
+    ? `${uid}@flegreafoodlovers.it`
+    : `${slug}-${dtStart}@flegreafoodlovers.it`;
 
   const icsContent = [
     'BEGIN:VCALENDAR',
@@ -102,7 +177,7 @@ export function downloadICSFile({ title, start, end, location, description }) {
     'PRODID:-//Flegrea Food Lovers//Eventi FFL//IT',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
-    `UID:ffl-${Date.now()}@flegreafoodlovers.it`,
+    `UID:${resolvedUid}`,
     `DTSTAMP:${now}`,
     `DTSTART:${dtStart}`,
     `DTEND:${dtEnd}`,
@@ -111,13 +186,15 @@ export function downloadICSFile({ title, start, end, location, description }) {
     `DESCRIPTION:${cleanText(description)}`,
     'END:VEVENT',
     'END:VCALENDAR',
-  ].join('\r\n');
+  ]
+    .map(foldLine)
+    .join('\r\n');
 
   const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.ics`;
+  link.download = `${slug}.ics`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -235,11 +312,11 @@ export function initSeasonalEffect() {
     const flake = document.createElement('span');
     flake.className = 'snowflake';
 
-    const size = (Math.random() * 4 + 3).toFixed(1);
+    const size = (Math.random() * 5 + 4).toFixed(1);
     const left = (Math.random() * 100).toFixed(2);
     const duration = (Math.random() * 7 + 8).toFixed(2);
     const delay = (Math.random() * -15).toFixed(2);
-    const opacity = (Math.random() * 0.45 + 0.35).toFixed(2);
+    const opacity = (Math.random() * 0.45 + 0.5).toFixed(2);
 
     flake.style.width = `${size}px`;
     flake.style.height = `${size}px`;
@@ -497,12 +574,25 @@ export function openEventDetailsModal(ev) {
 
   const hasParkingInfo = selectedParkings.length > 0 || Boolean(ev.customParking);
   const rawCoverUrl =
-    ev.coverUrl && ev.coverUrl.trim()
-      ? ev.coverUrl.trim()
-      : 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=80';
+    safeUrl(ev.coverUrl) ||
+    'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=80';
   const galleryItems = Array.isArray(ev.gallery)
-    ? ev.gallery.filter((item) => typeof item === 'string' && item.trim() !== '')
+    ? ev.gallery.map((item) => safeUrl(item)).filter((item) => item !== '')
     : [];
+
+  const safeTitle = escapeHtml(ev.title);
+  const safeCategory = escapeHtml(ev.category || 'Evento');
+  const safeParticipation = escapeHtml(ev.participationInfo);
+  const safeDate = escapeHtml(formatItalianDate(ev.dateStart));
+  const safeLocation = escapeHtml(ev.location);
+  const safeDescHtml = ev.description ? escapeHtml(ev.description).replace(/\n/g, '<br>') : '';
+  const safeCustomParking = escapeHtml(ev.customParking);
+  const safeDownloadUrl = escapeHtml(safeUrl(getOriginalDownloadUrl(rawCoverUrl)));
+  const safeMapsHref = escapeHtml(
+    safeUrl(ev.mapsUrl) || `https://maps.google.com/?q=${encodeURIComponent(ev.location || '')}`
+  );
+  const safePhone = escapeHtml(ev.phone);
+  const safePhoneHref = ev.phone ? escapeHtml(String(ev.phone).replace(/[^\d+]/g, '')) : '';
 
   content.innerHTML = `
     <button type="button" class="event-modal__close" id="eventModalClose" aria-label="Chiudi dettagli evento">&times;</button>
@@ -511,7 +601,7 @@ export function openEventDetailsModal(ev) {
       <img
         id="eventModalCoverImg"
         src=""
-        alt="${ev.title}"
+        alt="${safeTitle}"
         class="event-modal__media"
         title="Clicca per ingrandire e scaricare la foto originale"
       >
@@ -520,29 +610,29 @@ export function openEventDetailsModal(ev) {
 
     <div class="event-modal__body">
       <div class="event-card__meta" style="margin-bottom: 0.65rem;">
-        <span class="event-badge">${ev.category || 'Evento'}</span>
+        <span class="event-badge">${safeCategory}</span>
         ${
           ev.participationInfo
-            ? `<span class="event-badge" style="background-color: var(--color-accent-light); color: var(--color-accent-hover);">${ev.participationInfo}</span>`
+            ? `<span class="event-badge" style="background-color: var(--color-accent-light); color: var(--color-accent-hover);">${safeParticipation}</span>`
             : ''
         }
       </div>
 
-      <h2 class="event-modal__title">${ev.title}</h2>
+      <h2 class="event-modal__title">${safeTitle}</h2>
 
       <div class="event-modal__info-list">
         <div class="event-modal__info-item">
           <span class="event-modal__info-label">Data e ora:</span>
-          <strong>${formatItalianDate(ev.dateStart)}</strong>
+          <strong>${safeDate}</strong>
         </div>
         <div class="event-modal__info-item">
           <span class="event-modal__info-label">Luogo:</span>
-          <span>${ev.location}</span>
+          <span>${safeLocation}</span>
         </div>
       </div>
 
       <div class="event-modal__desc">
-        ${ev.description ? `<p>${ev.description.replace(/\n/g, '<br>')}</p>` : ''}
+        ${safeDescHtml ? `<p>${safeDescHtml}</p>` : ''}
       </div>
 
       ${
@@ -559,11 +649,11 @@ export function openEventDetailsModal(ev) {
                   (p) => `
                 <li class="event-modal__parking-item">
                   <div>
-                    <strong>${p.name}</strong>
-                    <span class="parking-badge parking-badge--${p.badgeType}">${p.type}</span>
-                    <p class="event-modal__parking-details">${p.details}</p>
+                    <strong>${escapeHtml(p.name)}</strong>
+                    <span class="parking-badge parking-badge--${escapeHtml(p.badgeType)}">${escapeHtml(p.type)}</span>
+                    <p class="event-modal__parking-details">${escapeHtml(p.details)}</p>
                   </div>
-                  <a href="${p.mapsUrl}" target="_blank" rel="noopener noreferrer" class="btn btn--secondary btn--xs" style="margin-top: 0.35rem;">
+                  <a href="${escapeHtml(safeUrl(p.mapsUrl))}" target="_blank" rel="noopener noreferrer" class="btn btn--secondary btn--xs" style="margin-top: 0.35rem;">
                     <span>Apri Maps</span>
                   </a>
                 </li>
@@ -578,7 +668,7 @@ export function openEventDetailsModal(ev) {
             ev.customParking
               ? `
             <p class="event-modal__custom-parking">
-              <strong>Info extra parcheggio:</strong> ${ev.customParking}
+              <strong>Info extra parcheggio:</strong> ${safeCustomParking}
             </p>
           `
               : ''
@@ -601,11 +691,11 @@ export function openEventDetailsModal(ev) {
                 type="button"
                 class="event-modal__gallery-item"
                 data-gallery-index="${index}"
-                aria-label="Apri foto ${index + 1} di ${ev.title}"
+                aria-label="Apri foto ${index + 1} di ${safeTitle}"
               >
                 <img
                   src=""
-                  alt="${ev.title} — Foto ${index + 1}"
+                  alt="${safeTitle} — Foto ${index + 1}"
                   loading="lazy"
                 >
               </button>
@@ -620,7 +710,7 @@ export function openEventDetailsModal(ev) {
 
       <div class="event-modal__actions">
         <a
-          href="${getOriginalDownloadUrl(rawCoverUrl)}"
+          href="${safeDownloadUrl}"
           target="_blank"
           rel="noopener noreferrer"
           download
@@ -629,15 +719,15 @@ export function openEventDetailsModal(ev) {
           <span>Scarica locandina originale</span>
         </a>
 
-        <a href="${ev.mapsUrl || `https://maps.google.com/?q=${encodeURIComponent(ev.location)}`}" target="_blank" rel="noopener noreferrer" class="btn btn--secondary btn--sm">
+        <a href="${safeMapsHref}" target="_blank" rel="noopener noreferrer" class="btn btn--secondary btn--sm">
           <span>Apri su Google Maps</span>
         </a>
 
         ${
           ev.phone
             ? `
-          <a href="tel:${ev.phone.replace(/[^\d+]/g, '')}" class="btn btn--secondary btn--sm">
-            <span>Chiama: ${ev.phone}</span>
+          <a href="tel:${safePhoneHref}" class="btn btn--secondary btn--sm">
+            <span>Chiama: ${safePhone}</span>
           </a>
         `
             : ''
@@ -682,6 +772,7 @@ export function openEventDetailsModal(ev) {
       end: ev.dateEnd,
       location: ev.location,
       description: ev.description,
+      uid: ev.id,
     });
   });
 
