@@ -1,5 +1,5 @@
 /* ==========================================================================
-   FLEGREA FOOD LOVERS (FFL) — Logica Pannello Direttivo
+   FLEGREA FOOD LOVERS (FFL) — Logica Pannello Direttivo (Workspace)
    ========================================================================== */
 
 import {
@@ -7,9 +7,21 @@ import {
   db,
   isFirebaseConfigured,
 } from './firebase-config.js';
-import { applySiteAssets, formatItalianDate, normalizeImageUrl, DEFAULT_PARKINGS, escapeHtml, safeUrl, isEventPast } from './utils.js';
+import {
+  applySiteAssets,
+  formatItalianDate,
+  normalizeImageUrl,
+  attachImageFallback,
+  DEFAULT_PARKINGS,
+  escapeHtml,
+  safeUrl,
+  isEventPast,
+  isNoticeExpired,
+} from './utils.js';
 
-const PUBLIC_INDEX_URL = new URL('./index.html', window.location.href).href;
+const PUBLIC_EVENTS_URL = new URL('./eventi.html', window.location.href).href;
+const PUBLIC_GALLERY_URL = new URL('./galleria.html', window.location.href).href;
+const PUBLIC_AVVISI_URL = new URL('./avvisi.html', window.location.href).href;
 
 import {
   signInWithEmailAndPassword,
@@ -33,11 +45,18 @@ import {
   arrayRemove,
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 
+let cachedEvents = [];
+let cachedNotices = [];
 let cachedSubscribers = [];
+
+let currentEventFilter = 'all';
+let currentEventSearch = '';
+let currentGalleryFilter = 'all';
+let currentSubSearch = '';
 
 document.addEventListener('DOMContentLoaded', () => {
   applySiteAssets();
-  initTabs();
+  initNavigation();
 
   if (!isFirebaseConfigured()) {
     showFeedback(
@@ -51,29 +70,48 @@ document.addEventListener('DOMContentLoaded', () => {
   initAuthFlow();
   initAiAssistant();
   initEventForm();
+  initEventsFilters();
+  initGalleryFilters();
   initNoticeForm();
   initManualSubscriberForm();
   initSubscriberExports();
 });
 
-/* 1. Navigazione a Schede */
-function initTabs() {
-  const tabs = document.querySelectorAll('.admin-tab');
+/* 1. Navigazione Sidebar e Pulsanti Rapidi */
+function switchToTab(tabId) {
+  const navBtns = document.querySelectorAll('.admin-nav__btn[data-tab]');
   const contents = document.querySelectorAll('.tab-content');
 
-  tabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      tabs.forEach((t) => {
-        t.classList.remove('is-active');
-        t.setAttribute('aria-selected', 'false');
-      });
-      contents.forEach((c) => (c.hidden = true));
+  navBtns.forEach((btn) => {
+    const active = btn.dataset.tab === tabId;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', String(active));
+  });
 
-      tab.classList.add('is-active');
-      tab.setAttribute('aria-selected', 'true');
-      const target = document.getElementById(tab.dataset.tab);
-      if (target) target.hidden = false;
-    });
+  contents.forEach((c) => {
+    c.hidden = c.id !== tabId;
+  });
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function initNavigation() {
+  document.querySelectorAll('.admin-nav__btn[data-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => switchToTab(btn.dataset.tab));
+  });
+
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('[data-goto-tab]');
+    if (!trigger) return;
+    switchToTab(trigger.dataset.gotoTab);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const trigger = e.target.closest('.kpi-card[data-goto-tab]');
+    if (!trigger) return;
+    e.preventDefault();
+    switchToTab(trigger.dataset.gotoTab);
   });
 }
 
@@ -97,7 +135,7 @@ function initAuthFlow() {
       loginSection.hidden = false;
       dashboardSection.hidden = true;
       logoutBtn.hidden = true;
-      userLabel.textContent = 'Gestione Sito ed Eventi';
+      userLabel.textContent = 'Regia Sito, Eventi e Comunicazioni';
     }
   });
 
@@ -123,9 +161,97 @@ function initAuthFlow() {
 
 async function loadAllAdminData() {
   await Promise.all([loadEvents(), loadNotices(), loadSubscribers()]);
+  renderOverview();
 }
 
-/* 3. Gestione Eventi (Creazione, Modifica & Gestione Foto Galleria) */
+/* 3. Aggiornamento Panoramica & Contatori Sidebar */
+function renderOverview() {
+  const now = Date.now();
+  const upcoming = cachedEvents
+    .filter((ev) => !isEventPast(ev, now))
+    .sort((a, b) => new Date(a.dateStart).getTime() - new Date(b.dateStart).getTime());
+
+  const galleryAlbums = cachedEvents.filter(
+    (ev) => isEventPast(ev, now) && Array.isArray(ev.gallery) && ev.gallery.length > 0
+  );
+  const totalGalleryPhotos = galleryAlbums.reduce((sum, ev) => sum + ev.gallery.length, 0);
+
+  const activeNotices = cachedNotices.filter((n) => !isNoticeExpired(n, now));
+  const urgentNotice = activeNotices.find((n) => n.isUrgent) || null;
+
+  // Badge nella sidebar
+  const navEvents = document.getElementById('navCountEvents');
+  const navGallery = document.getElementById('navCountGallery');
+  const navNotices = document.getElementById('navCountNotices');
+  const navSubs = document.getElementById('navCountSubscribers');
+  if (navEvents) navEvents.textContent = String(cachedEvents.length);
+  if (navGallery) navGallery.textContent = String(galleryAlbums.length);
+  if (navNotices) navNotices.textContent = String(activeNotices.length);
+  if (navSubs) navSubs.textContent = String(cachedSubscribers.length);
+
+  // KPI Cards
+  const kpiUp = document.getElementById('kpiUpcomingEvents');
+  const kpiNextName = document.getElementById('kpiNextEventName');
+  const kpiGal = document.getElementById('kpiGalleryAlbums');
+  const kpiGalPhotos = document.getElementById('kpiGalleryPhotos');
+  const kpiNot = document.getElementById('kpiActiveNotices');
+  const kpiUrgStatus = document.getElementById('kpiUrgentNoticeStatus');
+  const kpiSub = document.getElementById('kpiSubscribers');
+
+  if (kpiUp) kpiUp.textContent = String(upcoming.length);
+  if (kpiNextName) {
+    kpiNextName.textContent = upcoming.length
+      ? `${upcoming[0].title} (${formatItalianDate(upcoming[0].dateStart)})`
+      : 'Nessun evento futuro in calendario';
+  }
+
+  if (kpiGal) kpiGal.textContent = String(galleryAlbums.length);
+  if (kpiGalPhotos) kpiGalPhotos.textContent = `${totalGalleryPhotos} foto pubblicate`;
+
+  if (kpiNot) kpiNot.textContent = String(activeNotices.length);
+  if (kpiUrgStatus) {
+    kpiUrgStatus.textContent = urgentNotice
+      ? `Urgente attivo: "${urgentNotice.title}"`
+      : 'Nessun avviso urgente in barra';
+  }
+
+  if (kpiSub) kpiSub.textContent = String(cachedSubscribers.length);
+
+  // Box stato barra urgente
+  const urgentBox = document.getElementById('overviewUrgentBox');
+  if (urgentBox) {
+    if (urgentNotice) {
+      urgentBox.innerHTML = `
+        <strong>Attiva in cima a tutte le pagine: ${escapeHtml(urgentNotice.title)}</strong>
+        <span>${escapeHtml(urgentNotice.message)}</span>
+      `;
+    } else {
+      urgentBox.innerHTML = `
+        <strong>Barra urgente attualmente nascosta</strong>
+        <span>Nessun avviso ha l'opzione "Avviso urgente" attiva al momento.</span>
+      `;
+    }
+  }
+
+  // Box prossimo appuntamento
+  const nextEventBox = document.getElementById('overviewNextEventBox');
+  if (nextEventBox) {
+    if (upcoming.length > 0) {
+      const next = upcoming[0];
+      nextEventBox.innerHTML = `
+        <strong>${escapeHtml(next.title)}</strong>
+        <span>${escapeHtml(formatItalianDate(next.dateStart))} • ${escapeHtml(next.location || 'Monte di Procida')}</span>
+      `;
+    } else {
+      nextEventBox.innerHTML = `
+        <strong>Nessun evento futuro programmato</strong>
+        <span>Il countdown in homepage mostra "Nuove date in arrivo".</span>
+      `;
+    }
+  }
+}
+
+/* 4. Gestione Eventi (Form + Elenco Filtrabile) */
 function initEventForm() {
   const form = document.getElementById('eventForm');
   const feedback = document.getElementById('eventFeedback');
@@ -135,7 +261,6 @@ function initEventForm() {
   const coverPreview = document.getElementById('coverPreviewImg');
   const parkingsContainer = document.getElementById('eventParkingsCheckboxes');
 
-  // Popola la checklist dei parcheggi
   if (parkingsContainer) {
     parkingsContainer.innerHTML = '';
     DEFAULT_PARKINGS.forEach((p) => {
@@ -159,20 +284,17 @@ function initEventForm() {
     });
   }
 
-  // Anteprima dinamica dell'immagine copertina
   coverInput.addEventListener('input', () => {
-    const norm = normalizeImageUrl(coverInput.value);
+    const rawUrl = coverInput.value.trim();
+    const norm = normalizeImageUrl(rawUrl);
     if (norm) {
+      attachImageFallback(coverPreview, rawUrl);
       coverPreview.src = norm;
       coverPreview.hidden = false;
     } else {
       coverPreview.hidden = true;
       coverPreview.removeAttribute('src');
     }
-  });
-
-  coverPreview.addEventListener('error', () => {
-    coverPreview.hidden = true;
   });
 
   cancelBtn.addEventListener('click', resetEventForm);
@@ -189,6 +311,7 @@ function initEventForm() {
       const dateStart = document.getElementById('eventDateStart').value;
       const dateEnd = document.getElementById('eventDateEnd').value;
       const description = document.getElementById('eventDescription').value.trim();
+      const story = document.getElementById('eventStory').value.trim();
       const phone = document.getElementById('eventPhone').value.trim();
       const participationInfo = document.getElementById('eventParticipation').value.trim();
       const parkings = Array.from(
@@ -222,6 +345,7 @@ function initEventForm() {
         customParking,
         coverUrl,
         description,
+        story: story || '',
         ...(sourceUrl ? { sourceUrl } : {}),
       };
 
@@ -239,6 +363,7 @@ function initEventForm() {
 
       resetEventForm();
       await loadEvents();
+      renderOverview();
     } catch (err) {
       showFeedback(feedback, err.message || 'Errore durante il salvataggio.', 'error');
     } finally {
@@ -254,6 +379,7 @@ function resetEventForm() {
   document.getElementById('eventSourceUrl').value = '';
   document.getElementById('eventPhone').value = '';
   document.getElementById('eventParticipation').value = '';
+  document.getElementById('eventStory').value = '';
   clearAiMissingHighlights(form);
   document.querySelectorAll('input[name="eventParkings"]').forEach((cb) => {
     cb.checked = false;
@@ -267,26 +393,77 @@ function resetEventForm() {
   coverPreview.removeAttribute('src');
 }
 
+function initEventsFilters() {
+  const filterBar = document.getElementById('adminEventsFilterBar');
+  const searchInput = document.getElementById('adminEventsSearch');
+
+  if (filterBar) {
+    filterBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-pill');
+      if (!btn) return;
+      currentEventFilter = btn.dataset.filter || 'all';
+      filterBar.querySelectorAll('.filter-pill').forEach((b) => {
+        b.classList.toggle('is-active', b === btn);
+      });
+      renderEventsList();
+    });
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      currentEventSearch = searchInput.value.trim().toLowerCase();
+      renderEventsList();
+    });
+  }
+}
+
 async function loadEvents() {
   const list = document.getElementById('adminEventsList');
   const feedback = document.getElementById('eventFeedback');
-  list.innerHTML = '';
 
   try {
     const q = query(collection(db, 'events'), orderBy('dateStart', 'desc'));
     const snap = await getDocs(q);
 
-    if (snap.empty) {
-      list.textContent = 'Nessun evento ancora pubblicato.';
-      return;
-    }
-
-    const now = Date.now();
-
+    cachedEvents = [];
     snap.forEach((docSnap) => {
-    const ev = docSnap.data();
-    const id = docSnap.id;
-    const isPast = new Date(ev.dateStart).getTime() < now;
+      cachedEvents.push({ id: docSnap.id, ...docSnap.data() });
+    });
+
+    renderEventsList();
+    renderGalleryAlbumsList();
+  } catch (err) {
+    if (list) list.textContent = 'Impossibile caricare gli eventi al momento.';
+    showFeedback(feedback, 'Errore caricamento eventi: ' + (err.message || ''), 'error');
+  }
+}
+
+function renderEventsList() {
+  const list = document.getElementById('adminEventsList');
+  const feedback = document.getElementById('eventFeedback');
+  if (!list) return;
+  list.innerHTML = '';
+
+  const now = Date.now();
+  const filtered = cachedEvents.filter((ev) => {
+    const past = isEventPast(ev, now);
+    if (currentEventFilter === 'upcoming' && past) return false;
+    if (currentEventFilter === 'past' && !past) return false;
+    if (currentEventSearch) {
+      const hay = `${ev.title || ''} ${ev.location || ''}`.toLowerCase();
+      if (!hay.includes(currentEventSearch)) return false;
+    }
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    list.textContent = 'Nessun evento trovato per i filtri selezionati.';
+    return;
+  }
+
+  filtered.forEach((ev) => {
+    const id = ev.id;
+    const isPast = isEventPast(ev, now);
     const galleryCount = Array.isArray(ev.gallery) ? ev.gallery.length : 0;
 
     const card = document.createElement('div');
@@ -300,8 +477,8 @@ async function loadEvents() {
     title.textContent = ev.title;
 
     const badge = document.createElement('span');
-    badge.className = 'event-badge';
-    badge.textContent = isPast ? `Passato (${galleryCount} foto)` : 'In programma';
+    badge.className = isPast ? 'event-badge event-badge--past' : 'event-badge';
+    badge.textContent = isPast ? `Concluso (${galleryCount} foto)` : 'In programma';
 
     head.append(title, badge);
 
@@ -334,11 +511,13 @@ async function loadEvents() {
       document.getElementById('eventCustomParking').value = ev.customParking || '';
       document.getElementById('eventCoverUrl').value = ev.coverUrl || '';
       document.getElementById('eventDescription').value = ev.description || '';
+      document.getElementById('eventStory').value = ev.story || '';
 
       const coverPreview = document.getElementById('coverPreviewImg');
       const safeCover = safeUrl(ev.coverUrl);
       if (safeCover) {
-        coverPreview.src = safeCover;
+        attachImageFallback(coverPreview, safeCover);
+        coverPreview.src = normalizeImageUrl(safeCover);
         coverPreview.hidden = false;
       } else {
         coverPreview.hidden = true;
@@ -352,27 +531,39 @@ async function loadEvents() {
       document.getElementById('eventForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
-    // 2. Condividi su WhatsApp
+    // 2. Vai alla gestione album nella scheda Galleria Foto
+    const galleryShortcutBtn = document.createElement('button');
+    galleryShortcutBtn.type = 'button';
+    galleryShortcutBtn.className = 'btn btn--secondary btn--sm';
+    galleryShortcutBtn.textContent = galleryCount > 0 ? `Album Foto (${galleryCount})` : 'Aggiungi Foto';
+    galleryShortcutBtn.addEventListener('click', () => {
+      switchToTab('galleryTab');
+      setTimeout(() => {
+        const targetCard = document.getElementById(`admin-album-${id}`);
+        if (targetCard) {
+          targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 100);
+    });
+
+    // 3. Condividi su WhatsApp
     const waBtn = document.createElement('a');
     let waText = `🍷 *FLEGREA FOOD LOVERS — EVENTO*\n\n*${ev.title}*\n📅 ${formatItalianDate(ev.dateStart)}\n📍 Luogo: ${ev.location}\n🗺️ Mappa: ${ev.mapsUrl || ''}`;
-    if (ev.participationInfo) {
+    if (ev.participationInfo && !isPast) {
       waText += `\n🎟️ ${ev.participationInfo}`;
     }
-    if (ev.phone) {
+    if (ev.phone && !isPast) {
       waText += `\n📞 Info e prenotazioni: ${ev.phone}`;
     }
-    waText += `\n\n${ev.description}\n\n👉 Info e foto su: ${PUBLIC_INDEX_URL}`;
+    const summaryText = isPast && ev.story ? ev.story : ev.description;
+    const targetShareUrl = isPast && galleryCount > 0 ? `${PUBLIC_GALLERY_URL}#album-${id}` : PUBLIC_EVENTS_URL;
+    const shareCtaLabel = isPast && galleryCount > 0 ? '📸 Guarda le foto nella Galleria' : '👉 Scopri tutti i dettagli su';
+    waText += `\n\n${summaryText}\n\n${shareCtaLabel}: ${targetShareUrl}`;
     waBtn.href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
     waBtn.target = '_blank';
     waBtn.rel = 'noopener noreferrer';
     waBtn.className = 'btn btn--whatsapp btn--sm';
     waBtn.textContent = 'Condividi su WhatsApp';
-
-    // 3. Gestisci Foto Galleria
-    const toggleGalleryBtn = document.createElement('button');
-    toggleGalleryBtn.type = 'button';
-    toggleGalleryBtn.className = 'btn btn--secondary btn--sm';
-    toggleGalleryBtn.textContent = galleryCount > 0 ? `Gestisci Foto (${galleryCount})` : 'Aggiungi Foto';
 
     // 4. Elimina Evento
     const delBtn = document.createElement('button');
@@ -385,42 +576,102 @@ async function loadEvents() {
       try {
         await deleteDoc(doc(db, 'events', id));
         await loadEvents();
+        renderOverview();
       } catch (err) {
         showFeedback(feedback, 'Errore durante l’eliminazione dell’evento: ' + (err.message || ''), 'error');
         delBtn.disabled = false;
       }
     });
 
-    actions.append(editBtn, waBtn, toggleGalleryBtn, delBtn);
+    actions.append(editBtn, galleryShortcutBtn, waBtn, delBtn);
+    card.append(head, meta, actions);
+    list.appendChild(card);
+  });
+}
 
-    // Pannello foto galleria evento
-    const adder = document.createElement('div');
-    adder.className = 'gallery-adder';
-    adder.hidden = true;
+/* 5. Vista Dedicata: Galleria Fotografica */
+function initGalleryFilters() {
+  const filterBar = document.getElementById('adminGalleryFilterBar');
+  if (!filterBar) return;
 
-    // Sezione foto già presenti con possibilità di rimozione singola
-    if (Array.isArray(ev.gallery) && ev.gallery.length > 0) {
-      const existingLabel = document.createElement('strong');
-      existingLabel.className = 'form-hint';
-      existingLabel.style.color = 'var(--color-primary)';
-      existingLabel.textContent = `Foto attualmente nell'album (${ev.gallery.length}):`;
-      adder.appendChild(existingLabel);
+  filterBar.addEventListener('click', (e) => {
+    const btn = e.target.closest('.filter-pill');
+    if (!btn) return;
+    currentGalleryFilter = btn.dataset.gfilter || 'all';
+    filterBar.querySelectorAll('.filter-pill').forEach((b) => {
+      b.classList.toggle('is-active', b === btn);
+    });
+    renderGalleryAlbumsList();
+  });
+}
 
-      const galleryGrid = document.createElement('div');
-      galleryGrid.className = 'admin-gallery-grid';
+function renderGalleryAlbumsList() {
+  const list = document.getElementById('adminGalleryList');
+  if (!list) return;
+  list.innerHTML = '';
 
-      ev.gallery.forEach((photoUrl) => {
+  const now = Date.now();
+  const filtered = cachedEvents.filter((ev) => {
+    const count = Array.isArray(ev.gallery) ? ev.gallery.length : 0;
+    if (currentGalleryFilter === 'with-photos' && count === 0) return false;
+    if (currentGalleryFilter === 'empty' && count > 0) return false;
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    list.textContent = 'Nessun album trovato per questo filtro.';
+    return;
+  }
+
+  filtered.forEach((ev) => {
+    const id = ev.id;
+    const isPast = isEventPast(ev, now);
+    const photos = Array.isArray(ev.gallery) ? ev.gallery : [];
+
+    const card = document.createElement('div');
+    card.className = 'admin-item-card';
+    card.id = `admin-album-${id}`;
+
+    const head = document.createElement('div');
+    head.className = 'admin-item-card__head';
+
+    const title = document.createElement('span');
+    title.className = 'admin-item-card__title';
+    title.textContent = ev.title;
+
+    const badge = document.createElement('span');
+    badge.className = photos.length > 0 && isPast ? 'event-badge' : 'event-badge event-badge--past';
+    badge.textContent =
+      photos.length > 0
+        ? isPast
+          ? `Pubblicato in Galleria (${photos.length} foto)`
+          : `Pronto (${photos.length} foto — visibile a evento concluso)`
+        : 'Nessuna foto caricata';
+
+    head.append(title, badge);
+
+    const meta = document.createElement('p');
+    meta.className = 'admin-item-card__meta';
+    meta.textContent = `${formatItalianDate(ev.dateStart)} • ${ev.location}`;
+
+    const body = document.createElement('div');
+    body.className = 'gallery-adder';
+
+    // Anteprima miniature esistenti con rimozione rapida
+    if (photos.length > 0) {
+      const grid = document.createElement('div');
+      grid.className = 'admin-gallery-grid';
+
+      photos.forEach((photoUrl) => {
         const item = document.createElement('div');
         item.className = 'admin-gallery-item';
 
         const thumb = document.createElement('img');
-        thumb.src = photoUrl;
-        thumb.alt = 'Foto evento';
+        attachImageFallback(thumb, photoUrl);
+        thumb.src = normalizeImageUrl(photoUrl);
+        thumb.alt = 'Foto album';
         thumb.loading = 'lazy';
         thumb.className = 'admin-gallery-thumb';
-        thumb.onerror = () => {
-          thumb.style.display = 'none';
-        };
 
         const removeBtn = document.createElement('button');
         removeBtn.type = 'button';
@@ -434,6 +685,7 @@ async function loadEvents() {
               gallery: arrayRemove(photoUrl),
             });
             await loadEvents();
+            renderOverview();
           } catch (err) {
             alert('Errore rimozione: ' + err.message);
             removeBtn.disabled = false;
@@ -441,44 +693,43 @@ async function loadEvents() {
         });
 
         item.append(thumb, removeBtn);
-        galleryGrid.appendChild(item);
+        grid.appendChild(item);
       });
 
-      adder.appendChild(galleryGrid);
+      body.appendChild(grid);
     }
 
-    // Sezione aggiunta nuovi link Drive
-    const addLabel = document.createElement('strong');
-    addLabel.className = 'form-hint';
-    addLabel.textContent = 'Aggiungi nuovi link Google Drive (uno per riga):';
-
+    // Aggiunta nuovi link Google Drive
     const textarea = document.createElement('textarea');
-    textarea.rows = 3;
+    textarea.rows = 2;
     textarea.className = 'form-textarea';
-    textarea.placeholder = 'Incolla uno o più link di Google Drive (uno per riga)...';
+    textarea.placeholder = 'Incolla uno o più link di Google Drive (uno per riga) da aggiungere a questo album...';
 
-    const uploadGalleryBtn = document.createElement('button');
-    uploadGalleryBtn.type = 'button';
-    uploadGalleryBtn.className = 'btn btn--primary btn--sm';
-    uploadGalleryBtn.textContent = 'Salva nuove foto nell’album';
+    const actionsRow = document.createElement('div');
+    actionsRow.className = 'form-actions-row';
+
+    const uploadBtn = document.createElement('button');
+    uploadBtn.type = 'button';
+    uploadBtn.className = 'btn btn--primary btn--sm';
+    uploadBtn.textContent = 'Aggiungi foto all’album';
 
     const statusMsg = document.createElement('span');
     statusMsg.className = 'form-hint';
 
-    uploadGalleryBtn.addEventListener('click', async () => {
-      uploadGalleryBtn.disabled = true;
+    uploadBtn.addEventListener('click', async () => {
+      uploadBtn.disabled = true;
       statusMsg.textContent = 'Salvataggio in corso...';
 
       try {
-        const rawLines = textarea.value.split('\n');
-        const newUrls = rawLines
+        const newUrls = textarea.value
+          .split('\n')
           .map((line) => line.trim())
           .filter((line) => line.length > 0)
           .map((url) => normalizeImageUrl(url));
 
         if (newUrls.length === 0) {
           statusMsg.textContent = 'Incolla almeno un link valido prima di salvare.';
-          uploadGalleryBtn.disabled = false;
+          uploadBtn.disabled = false;
           return;
         }
 
@@ -486,30 +737,35 @@ async function loadEvents() {
           gallery: arrayUnion(...newUrls),
         });
 
-        statusMsg.textContent = `${newUrls.length} foto aggiunte!`;
         textarea.value = '';
         await loadEvents();
+        renderOverview();
       } catch (err) {
         statusMsg.textContent = err.message || 'Errore durante il salvataggio.';
-        uploadGalleryBtn.disabled = false;
+        uploadBtn.disabled = false;
       }
     });
 
-    toggleGalleryBtn.addEventListener('click', () => {
-      adder.hidden = !adder.hidden;
-    });
+    actionsRow.append(uploadBtn);
 
-    adder.append(addLabel, textarea, uploadGalleryBtn, statusMsg);
-    card.append(head, meta, actions, adder);
+    if (isPast && photos.length > 0) {
+      const openPublicBtn = document.createElement('a');
+      openPublicBtn.href = `galleria.html#album-${id}`;
+      openPublicBtn.target = '_blank';
+      openPublicBtn.rel = 'noopener noreferrer';
+      openPublicBtn.className = 'btn btn--secondary btn--sm';
+      openPublicBtn.textContent = 'Apri album sul sito';
+      actionsRow.appendChild(openPublicBtn);
+    }
+
+    actionsRow.appendChild(statusMsg);
+    body.append(textarea, actionsRow);
+    card.append(head, meta, body);
     list.appendChild(card);
   });
-  } catch (err) {
-    list.textContent = 'Impossibile caricare gli eventi al momento.';
-    showFeedback(feedback, 'Errore caricamento eventi: ' + (err.message || ''), 'error');
-  }
 }
 
-/* 5. Gestione Avvisi (Creazione, Modifica & Condivisione) */
+/* 6. Gestione Avvisi */
 function initNoticeForm() {
   const form = document.getElementById('noticeForm');
   const feedback = document.getElementById('noticeFeedback');
@@ -548,13 +804,14 @@ function initNoticeForm() {
         });
         showFeedback(
           feedback,
-          'Avviso pubblicato! Puoi ora condividerlo subito sul Canale WhatsApp dall’elenco qui accanto.',
+          'Avviso pubblicato! Puoi condividerlo subito su WhatsApp dall’elenco qui accanto.',
           'success'
         );
       }
 
       resetNoticeForm();
       await loadNotices();
+      renderOverview();
     } catch (err) {
       showFeedback(feedback, 'Errore durante il salvataggio dell’avviso: ' + err.message, 'error');
     } finally {
@@ -584,115 +841,137 @@ async function loadNotices() {
     const q = query(collection(db, 'notices'), orderBy('createdAt', 'desc'));
     const snap = await getDocs(q);
 
-    if (snap.empty) {
+    cachedNotices = [];
+    snap.forEach((docSnap) => {
+      cachedNotices.push({ id: docSnap.id, ...docSnap.data() });
+    });
+
+    if (cachedNotices.length === 0) {
       list.textContent = 'Nessun avviso pubblicato.';
       return;
     }
 
-    snap.forEach((docSnap) => {
-    const n = docSnap.data();
-    const id = docSnap.id;
+    const now = Date.now();
 
-    const card = document.createElement('div');
-    card.className = 'admin-item-card';
+    cachedNotices.forEach((n) => {
+      const id = n.id;
+      const expired = isNoticeExpired(n, now);
 
-    const head = document.createElement('div');
-    head.className = 'admin-item-card__head';
+      const card = document.createElement('div');
+      card.className = 'admin-item-card';
 
-    const title = document.createElement('span');
-    title.className = 'admin-item-card__title';
-    title.textContent = n.title;
+      const head = document.createElement('div');
+      head.className = 'admin-item-card__head';
 
-    head.appendChild(title);
+      const title = document.createElement('span');
+      title.className = 'admin-item-card__title';
+      title.textContent = n.title;
 
-    if (n.isUrgent) {
-      const badge = document.createElement('span');
-      badge.className = 'event-badge';
-      badge.textContent = 'Barra urgente in alto';
-      head.appendChild(badge);
-    }
+      const badgesWrap = document.createElement('div');
+      badgesWrap.style.display = 'flex';
+      badgesWrap.style.flexWrap = 'wrap';
+      badgesWrap.style.gap = '0.4rem';
 
-    const body = document.createElement('p');
-    body.style.fontSize = 'var(--text-sm)';
-    body.textContent = n.message;
-
-    const actions = document.createElement('div');
-    actions.className = 'admin-item-card__actions';
-
-    // 1. Modifica avviso
-    const editBtn = document.createElement('button');
-    editBtn.type = 'button';
-    editBtn.className = 'btn btn--secondary btn--sm';
-    editBtn.textContent = 'Modifica';
-    editBtn.addEventListener('click', () => {
-      document.getElementById('editingNoticeId').value = id;
-      document.getElementById('noticeTitle').value = n.title || '';
-      document.getElementById('noticeMessage').value = n.message || '';
-      document.getElementById('noticeExpiresAt').value = n.expiresAt || '';
-      document.getElementById('noticeIsUrgent').checked = Boolean(n.isUrgent);
-
-      document.getElementById('noticePanelTitle').textContent = 'Modifica Avviso';
-      document.getElementById('noticeSubmitBtn').querySelector('span').textContent = 'Salva Modifiche';
-      document.getElementById('cancelNoticeEditBtn').hidden = false;
-
-      document.getElementById('noticeForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-
-    // 2. Interruttore rapido barra urgente
-    const urgentToggleBtn = document.createElement('button');
-    urgentToggleBtn.type = 'button';
-    urgentToggleBtn.className = 'btn btn--secondary btn--sm';
-    urgentToggleBtn.textContent = n.isUrgent ? 'Rimuovi da barra urgente' : 'Mostra in barra urgente';
-    urgentToggleBtn.addEventListener('click', async () => {
-      urgentToggleBtn.disabled = true;
-      try {
-        await updateDoc(doc(db, 'notices', id), {
-          isUrgent: !n.isUrgent,
-        });
-        await loadNotices();
-      } catch (err) {
-        alert('Errore aggiornamento avviso: ' + err.message);
-        urgentToggleBtn.disabled = false;
+      if (expired) {
+        const expBadge = document.createElement('span');
+        expBadge.className = 'event-badge event-badge--past';
+        expBadge.textContent = `Scaduto (${n.expiresAt})`;
+        badgesWrap.appendChild(expBadge);
+      } else if (n.expiresAt) {
+        const activeExpBadge = document.createElement('span');
+        activeExpBadge.className = 'event-badge';
+        activeExpBadge.textContent = `Scade il ${n.expiresAt}`;
+        badgesWrap.appendChild(activeExpBadge);
       }
-    });
 
-    // 3. Invio formattato su WhatsApp
-    const waShare = document.createElement('a');
-    const waText = `🍷 *FLEGREA FOOD LOVERS — AVVISO*\n\n*${n.title}*\n${n.message}\n\nDettagli sul sito: ${PUBLIC_INDEX_URL}`;
-    waShare.href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
-    waShare.target = '_blank';
-    waShare.rel = 'noopener noreferrer';
-    waShare.className = 'btn btn--whatsapp btn--sm';
-    waShare.textContent = 'Invia su WhatsApp';
-
-    // 4. Elimina avviso
-    const delBtn = document.createElement('button');
-    delBtn.type = 'button';
-    delBtn.className = 'btn btn--danger btn--sm';
-    delBtn.textContent = 'Elimina';
-    delBtn.addEventListener('click', async () => {
-      if (!confirm(`Eliminare l'avviso "${n.title}"?`)) return;
-      delBtn.disabled = true;
-      try {
-        await deleteDoc(doc(db, 'notices', id));
-        await loadNotices();
-      } catch (err) {
-        showFeedback(feedback, 'Errore durante l’eliminazione dell’avviso: ' + (err.message || ''), 'error');
-        delBtn.disabled = false;
+      if (n.isUrgent && !expired) {
+        const badge = document.createElement('span');
+        badge.className = 'event-badge';
+        badge.textContent = 'Barra urgente in alto';
+        badgesWrap.appendChild(badge);
       }
-    });
 
-    actions.append(editBtn, urgentToggleBtn, waShare, delBtn);
-    card.append(head, body, actions);
-    list.appendChild(card);
-  });
+      head.append(title, badgesWrap);
+
+      const body = document.createElement('p');
+      body.style.fontSize = 'var(--text-sm)';
+      body.textContent = n.message;
+
+      const actions = document.createElement('div');
+      actions.className = 'admin-item-card__actions';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'btn btn--secondary btn--sm';
+      editBtn.textContent = 'Modifica';
+      editBtn.addEventListener('click', () => {
+        document.getElementById('editingNoticeId').value = id;
+        document.getElementById('noticeTitle').value = n.title || '';
+        document.getElementById('noticeMessage').value = n.message || '';
+        document.getElementById('noticeExpiresAt').value = n.expiresAt || '';
+        document.getElementById('noticeIsUrgent').checked = Boolean(n.isUrgent);
+
+        document.getElementById('noticePanelTitle').textContent = 'Modifica Avviso';
+        document.getElementById('noticeSubmitBtn').querySelector('span').textContent = 'Salva Modifiche';
+        document.getElementById('cancelNoticeEditBtn').hidden = false;
+
+        document.getElementById('noticeForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      const urgentToggleBtn = document.createElement('button');
+      urgentToggleBtn.type = 'button';
+      urgentToggleBtn.className = 'btn btn--secondary btn--sm';
+      urgentToggleBtn.textContent = n.isUrgent ? 'Rimuovi da barra urgente' : 'Mostra in barra urgente';
+      urgentToggleBtn.addEventListener('click', async () => {
+        urgentToggleBtn.disabled = true;
+        try {
+          await updateDoc(doc(db, 'notices', id), {
+            isUrgent: !n.isUrgent,
+          });
+          await loadNotices();
+          renderOverview();
+        } catch (err) {
+          alert('Errore aggiornamento avviso: ' + err.message);
+          urgentToggleBtn.disabled = false;
+        }
+      });
+
+      const waShare = document.createElement('a');
+      const waText = `🍷 *FLEGREA FOOD LOVERS — AVVISO*\n\n*${n.title}*\n${n.message}\n\nLeggi tutti gli avvisi e le FAQ su: ${PUBLIC_AVVISI_URL}`;
+      waShare.href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
+      waShare.target = '_blank';
+      waShare.rel = 'noopener noreferrer';
+      waShare.className = 'btn btn--whatsapp btn--sm';
+      waShare.textContent = 'Invia su WhatsApp';
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn btn--danger btn--sm';
+      delBtn.textContent = 'Elimina';
+      delBtn.addEventListener('click', async () => {
+        if (!confirm(`Eliminare l'avviso "${n.title}"?`)) return;
+        delBtn.disabled = true;
+        try {
+          await deleteDoc(doc(db, 'notices', id));
+          await loadNotices();
+          renderOverview();
+        } catch (err) {
+          showFeedback(feedback, 'Errore durante l’eliminazione dell’avviso: ' + (err.message || ''), 'error');
+          delBtn.disabled = false;
+        }
+      });
+
+      actions.append(editBtn, urgentToggleBtn, waShare, delBtn);
+      card.append(head, body, actions);
+      list.appendChild(card);
+    });
   } catch (err) {
     list.textContent = 'Impossibile caricare gli avvisi al momento.';
     showFeedback(feedback, 'Errore caricamento avvisi: ' + (err.message || ''), 'error');
   }
 }
 
-/* 6. Aggiunta Manuale Iscritto (Eventi dal vivo) */
+/* 7. Gestione Iscritti Email */
 function initManualSubscriberForm() {
   const form = document.getElementById('manualSubscriberForm');
   const feedback = document.getElementById('manualSubscriberFeedback');
@@ -726,6 +1005,7 @@ function initManualSubscriberForm() {
       form.reset();
       showFeedback(feedback, `Iscritto ${email} aggiunto con successo alla lista!`, 'success');
       await loadSubscribers();
+      renderOverview();
     } catch (err) {
       showFeedback(feedback, 'Errore durante il salvataggio: ' + err.message, 'error');
     } finally {
@@ -734,30 +1014,48 @@ function initManualSubscriberForm() {
   });
 }
 
-/* 7. Gestione & Esportazione Iscritti Email */
 async function loadSubscribers() {
   const list = document.getElementById('subscribersList');
   const countLabel = document.getElementById('subscribersCountLabel');
   const feedback = document.getElementById('subscribersFeedback');
-  list.innerHTML = '';
   cachedSubscribers = [];
 
   try {
     const q = query(collection(db, 'subscribers'), orderBy('subscribedAt', 'desc'));
     const snap = await getDocs(q);
 
-    countLabel.textContent = `Totale iscritti: ${snap.size}`;
-
-    if (snap.empty) {
-      list.textContent = 'Nessun iscritto registrato al momento.';
-      return;
-    }
-
     snap.forEach((docSnap) => {
-    const sub = docSnap.data();
-    const id = docSnap.id;
-    cachedSubscribers.push(sub);
+      cachedSubscribers.push({ id: docSnap.id, ...docSnap.data() });
+    });
 
+    if (countLabel) countLabel.textContent = `Totale iscritti: ${cachedSubscribers.length}`;
+    renderSubscribersList();
+  } catch (err) {
+    if (list) list.textContent = 'Impossibile caricare gli iscritti al momento.';
+    showFeedback(feedback, 'Errore caricamento iscritti: ' + (err.message || ''), 'error');
+  }
+}
+
+function renderSubscribersList() {
+  const list = document.getElementById('subscribersList');
+  const feedback = document.getElementById('subscribersFeedback');
+  if (!list) return;
+  list.innerHTML = '';
+
+  const filtered = cachedSubscribers.filter((sub) => {
+    if (!currentSubSearch) return true;
+    const hay = `${sub.email || ''} ${sub.name || ''}`.toLowerCase();
+    return hay.includes(currentSubSearch);
+  });
+
+  if (filtered.length === 0) {
+    list.textContent = currentSubSearch
+      ? 'Nessun iscritto corrisponde alla ricerca.'
+      : 'Nessun iscritto registrato al momento.';
+    return;
+  }
+
+  filtered.forEach((sub) => {
     const row = document.createElement('div');
     row.className = 'subscriber-row';
 
@@ -781,8 +1079,9 @@ async function loadSubscribers() {
       if (!confirm(`Rimuovere ${sub.email} dalla lista?`)) return;
       delBtn.disabled = true;
       try {
-        await deleteDoc(doc(db, 'subscribers', id));
+        await deleteDoc(doc(db, 'subscribers', sub.id));
         await loadSubscribers();
+        renderOverview();
       } catch (err) {
         showFeedback(feedback, 'Errore durante la rimozione dell’iscritto: ' + (err.message || ''), 'error');
         delBtn.disabled = false;
@@ -792,16 +1091,20 @@ async function loadSubscribers() {
     row.append(info, delBtn);
     list.appendChild(row);
   });
-  } catch (err) {
-    list.textContent = 'Impossibile caricare gli iscritti al momento.';
-    showFeedback(feedback, 'Errore caricamento iscritti: ' + (err.message || ''), 'error');
-  }
 }
 
 function initSubscriberExports() {
   const copyBtn = document.getElementById('copyEmailsBtn');
   const csvBtn = document.getElementById('exportCsvBtn');
+  const searchInput = document.getElementById('subscribersSearch');
   const feedback = document.getElementById('subscribersFeedback');
+
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      currentSubSearch = searchInput.value.trim().toLowerCase();
+      renderSubscribersList();
+    });
+  }
 
   copyBtn.addEventListener('click', async () => {
     if (!cachedSubscribers.length) return;
@@ -841,7 +1144,7 @@ function showFeedback(el, message, type) {
    ========================================================================== */
 
 const AI_ENDPOINT_STORAGE_KEY = 'ffl_ai_endpoint_url';
-const AI_MAX_IMAGE_BYTES = 4 * 1024 * 1024; // 4 MB
+const AI_MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 function initAiAssistant() {
   const endpointInput = document.getElementById('aiEndpointUrl');
@@ -972,7 +1275,7 @@ function initAiAssistant() {
 
       showFeedback(
         feedback,
-        'Analisi completata! Controlla i campi precompilati qui sotto prima di pubblicare.',
+        'Analisi completata! Il modulo è stato precompilato automaticamente.',
         'success'
       );
     } catch (err) {
@@ -1084,8 +1387,7 @@ function prefillFormFromAi(result, sourceUrl, fallbackPosterUrl) {
   const type = data.type || 'event';
 
   if (type === 'notice' || type === 'news') {
-    const noticesTabBtn = document.querySelector('.admin-tab[data-tab="noticesTab"]');
-    if (noticesTabBtn) noticesTabBtn.click();
+    switchToTab('noticesTab');
 
     const noticeForm = document.getElementById('noticeForm');
     clearAiMissingHighlights(noticeForm);
@@ -1099,13 +1401,10 @@ function prefillFormFromAi(result, sourceUrl, fallbackPosterUrl) {
       title: 'noticeTitle',
       message: 'noticeMessage',
     });
-
-    noticeForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
     return;
   }
 
-  const eventsTabBtn = document.querySelector('.admin-tab[data-tab="eventsTab"]');
-  if (eventsTabBtn) eventsTabBtn.click();
+  switchToTab('eventsTab');
 
   const eventForm = document.getElementById('eventForm');
   clearAiMissingHighlights(eventForm);
@@ -1142,8 +1441,6 @@ function prefillFormFromAi(result, sourceUrl, fallbackPosterUrl) {
     phone: 'eventPhone',
     coverUrl: 'eventCoverUrl',
   });
-
-  eventForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function markAiMissingFields(form, missingFields, fieldMap) {

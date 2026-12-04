@@ -15,11 +15,11 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/admin.css">
 </head>
-<body>
+<body class="admin-body">
 
   <!-- HEADER AREA RISERVATA -->
   <header class="admin-header">
-    <div class="wrap admin-header__inner">
+    <div class="admin-header__inner">
       <div class="admin-header__brand">
         <img
           src="assets/img/logo-ffl.png"
@@ -29,12 +29,12 @@
         >
         <div>
           <span class="admin-header__title">Area Direttivo FFL</span>
-          <span class="admin-header__sub" id="adminUserLabel">Gestione Sito ed Eventi</span>
+          <span class="admin-header__sub" id="adminUserLabel">Regia Sito, Eventi e Comunicazioni</span>
         </div>
       </div>
 
       <div class="admin-header__actions">
-        <a href="index.html" class="btn btn--ghost-light btn--sm">Vai al sito pubblico</a>
+        <a href="index.html" target="_blank" rel="noopener noreferrer" class="btn btn--ghost-light btn--sm">Apri Sito</a>
         <button type="button" class="btn btn--primary btn--sm" id="logoutBtn" hidden>Esci</button>
       </div>
     </div>
@@ -47,7 +47,7 @@
         <div class="login-card">
           <h1 class="login-card__title">Accesso Direttivo</h1>
           <p class="login-card__desc">
-            Inserisci le credenziali autorizzate dell'associazione per pubblicare eventi, avvisi e fotografie.
+            Inserisci le credenziali autorizzate dell'associazione per gestire eventi, galleria fotografica, avvisi e iscritti.
           </p>
 
           <form class="stack-form" id="loginForm" novalidate>
@@ -71,84 +71,145 @@
       </div>
     </section>
 
-    <!-- 2. DASHBOARD OPERATIVA (Visibile solo dopo il login) -->
-    <section class="admin-main" id="dashboardSection" hidden>
-      <div class="wrap">
+    <!-- 2. DASHBOARD OPERATIVA CON SIDEBAR -->
+    <section class="admin-workspace" id="dashboardSection" hidden>
+      <!-- Sidebar di navigazione -->
+      <aside class="admin-sidebar" aria-label="Menu gestione direttivo">
+        <div class="admin-sidebar__group">
+          <span class="admin-sidebar__label">Pannello di controllo</span>
+          <nav class="admin-nav" role="tablist" aria-label="Sezioni di gestione">
+            <button type="button" class="admin-nav__btn is-active" role="tab" aria-selected="true" data-tab="overviewTab">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+              <span>Panoramica</span>
+            </button>
 
-        <!-- IMPORTA DA FACEBOOK CON AI -->
-        <section class="admin-panel ai-import-panel" aria-labelledby="aiImportTitle">
-          <div class="ai-import-header">
-            <div>
-              <h2 class="admin-panel__title" id="aiImportTitle" style="margin-bottom: 0.25rem;">Importa da Facebook con AI</h2>
-              <p class="form-hint">
-                Incolla il link di un post Facebook o carica la foto della locandina: l'AI estrae i dati e precompila il modulo evento o avviso.
-              </p>
-            </div>
-          </div>
+            <button type="button" class="admin-nav__btn" role="tab" aria-selected="false" data-tab="eventsTab">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+              <span>Eventi</span>
+              <span class="admin-nav__badge" id="navCountEvents">0</span>
+            </button>
 
-          <div class="stack-form">
-            <div class="form-row-2">
-              <div class="form-field">
-                <label for="aiEndpointUrl" class="form-label">URL Endpoint Google Apps Script *</label>
-                <input type="url" id="aiEndpointUrl" class="form-input" placeholder=" ">
-                <span class="form-hint">Salvato automaticamente in questo browser per i prossimi accessi.</span>
-              </div>
+            <button type="button" class="admin-nav__btn" role="tab" aria-selected="false" data-tab="galleryTab">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+              <span>Galleria Foto</span>
+              <span class="admin-nav__badge" id="navCountGallery">0</span>
+            </button>
 
-              <div class="form-field">
-                <label for="aiFbUrl" class="form-label">URL del post Facebook</label>
-                <input type="url" id="aiFbUrl" class="form-input" placeholder="https://www.facebook.com/...">
-              </div>
-            </div>
+            <button type="button" class="admin-nav__btn" role="tab" aria-selected="false" data-tab="noticesTab">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+              <span>Avvisi &amp; WhatsApp</span>
+              <span class="admin-nav__badge" id="navCountNotices">0</span>
+            </button>
 
-            <div class="form-field">
-              <label for="aiFbText" class="form-label">Testo del post Facebook (facoltativo o fallback)</label>
-              <textarea id="aiFbText" class="form-textarea ai-textarea-compact" placeholder="Incolla qui il testo del post se Facebook blocca l'anteprima pubblica o per aggiungere dettagli..."></textarea>
-            </div>
+            <button type="button" class="admin-nav__btn" role="tab" aria-selected="false" data-tab="subscribersTab">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              <span>Iscritti Email</span>
+              <span class="admin-nav__badge" id="navCountSubscribers">0</span>
+            </button>
+          </nav>
+        </div>
 
-            <div class="form-row-2">
-              <div class="form-field">
-                <label for="aiPosterFile" class="form-label">Carica foto locandina per lettura AI (JPG/PNG/WEBP, max 4 MB)</label>
-                <input type="file" id="aiPosterFile" class="form-input ai-file-input" accept="image/jpeg,image/png,image/webp">
-                <div id="aiPosterPreviewWrap" class="ai-poster-preview" hidden>
-                  <img id="aiPosterPreviewImg" alt="Anteprima locandina caricata">
-                  <button type="button" id="aiPosterRemoveBtn" class="btn btn--secondary btn--sm">Rimuovi foto</button>
-                </div>
-              </div>
-
-              <div class="form-field">
-                <label for="aiPosterUrl" class="form-label">URL locandina / Google Drive (facoltativo)</label>
-                <input type="url" id="aiPosterUrl" class="form-input" placeholder="https://drive.google.com/file/d/... oppure URL immagine">
-                <span class="form-hint">Se presente, verrà usato anche per precompilare la copertina dell'evento.</span>
-              </div>
-            </div>
-
-            <div class="form-actions-row">
-              <button type="button" class="btn btn--primary" id="aiAnalyzeBtn">
-                <span>Analizza con AI</span>
-              </button>
-            </div>
-
-            <div class="form-feedback" id="aiFeedback" role="status"></div>
-
-            <div id="aiResultPanel" class="ai-result-panel" hidden></div>
-          </div>
-        </section>
-
-        <!-- Navigazione a 3 Schede -->
-        <div class="admin-tabs" role="tablist" aria-label="Sezioni di gestione">
-          <button type="button" class="admin-tab is-active" role="tab" aria-selected="true" data-tab="eventsTab">
-            1. Gestione Eventi e Foto
-          </button>
-          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="noticesTab">
-            2. Avvisi &amp; WhatsApp
-          </button>
-          <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="subscribersTab">
-            3. Iscritti Email
+        <div class="admin-sidebar__group">
+          <span class="admin-sidebar__label">Strumenti rapidi</span>
+          <button type="button" class="admin-nav__btn admin-nav__btn--ai" role="tab" aria-selected="false" data-tab="aiTab">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            <span>Importa da Facebook (AI)</span>
           </button>
         </div>
 
-        <!-- SCHEDA 1: EVENTI E GALLERIE -->
-        <div id="eventsTab" class="tab-content">
+        <div class="admin-sidebar__group admin-sidebar__links">
+          <span class="admin-sidebar__label">Pagine pubbliche</span>
+          <a href="eventi.html" target="_blank" rel="noopener noreferrer" class="admin-sidebar__ext">Eventi &rarr;</a>
+          <a href="galleria.html" target="_blank" rel="noopener noreferrer" class="admin-sidebar__ext">Galleria &rarr;</a>
+          <a href="avvisi.html" target="_blank" rel="noopener noreferrer" class="admin-sidebar__ext">Avvisi &amp; FAQ &rarr;</a>
+          <a href="parcheggi.html" target="_blank" rel="noopener noreferrer" class="admin-sidebar__ext">Come arrivare &rarr;</a>
+        </div>
+      </aside>
+
+      <!-- Area Contenuto Principale -->
+      <div class="admin-content">
+
+        <!-- =========================================================
+             VISTA 0: PANORAMICA / REGIA GENERALE
+             ========================================================= -->
+        <div id="overviewTab" class="tab-content">
+          <div class="admin-view-header">
+            <div>
+              <h1 class="admin-view-title">Panoramica del Sito</h1>
+              <p class="admin-view-subtitle">Stato in tempo reale dei contenuti pubblicati su Flegrea Food Lovers.</p>
+            </div>
+            <div class="admin-view-actions">
+              <button type="button" class="btn btn--primary btn--sm" data-goto-tab="eventsTab">+ Nuovo Evento</button>
+              <button type="button" class="btn btn--secondary btn--sm" data-goto-tab="noticesTab">+ Nuovo Avviso</button>
+              <button type="button" class="btn btn--secondary btn--sm" data-goto-tab="aiTab">Importa con AI</button>
+            </div>
+          </div>
+
+          <!-- 4 KPI Cards -->
+          <div class="admin-kpi-grid">
+            <article class="kpi-card" data-goto-tab="eventsTab" role="button" tabindex="0">
+              <span class="kpi-card__label">Eventi in programma</span>
+              <strong class="kpi-card__value" id="kpiUpcomingEvents">-</strong>
+              <span class="kpi-card__meta" id="kpiNextEventName">Nessun evento futuro</span>
+            </article>
+
+            <article class="kpi-card" data-goto-tab="galleryTab" role="button" tabindex="0">
+              <span class="kpi-card__label">Album in Galleria</span>
+              <strong class="kpi-card__value" id="kpiGalleryAlbums">-</strong>
+              <span class="kpi-card__meta" id="kpiGalleryPhotos">0 foto pubblicate</span>
+            </article>
+
+            <article class="kpi-card" data-goto-tab="noticesTab" role="button" tabindex="0">
+              <span class="kpi-card__label">Avvisi Attivi</span>
+              <strong class="kpi-card__value" id="kpiActiveNotices">-</strong>
+              <span class="kpi-card__meta" id="kpiUrgentNoticeStatus">Barra urgente spenta</span>
+            </article>
+
+            <article class="kpi-card" data-goto-tab="subscribersTab" role="button" tabindex="0">
+              <span class="kpi-card__label">Iscritti Newsletter</span>
+              <strong class="kpi-card__value" id="kpiSubscribers">-</strong>
+              <span class="kpi-card__meta">Contatti email attivi</span>
+            </article>
+          </div>
+
+          <!-- Stato Barra Urgente & Prossimo Evento -->
+          <div class="admin-grid" style="margin-top: 1.5rem;">
+            <div class="admin-panel">
+              <div class="admin-panel__head-row">
+                <h2 class="admin-panel__title" style="margin-bottom: 0;">Barra Avvisi Urgenti (in alto)</h2>
+                <button type="button" class="btn btn--secondary btn--xs-inline" data-goto-tab="noticesTab">Gestisci</button>
+              </div>
+              <div id="overviewUrgentBox" class="overview-status-box">
+                <p>Verifica avviso urgente in corso...</p>
+              </div>
+            </div>
+
+            <div class="admin-panel">
+              <div class="admin-panel__head-row">
+                <h2 class="admin-panel__title" style="margin-bottom: 0;">Prossimo Appuntamento in Home</h2>
+                <button type="button" class="btn btn--secondary btn--xs-inline" data-goto-tab="eventsTab">Modifica</button>
+              </div>
+              <div id="overviewNextEventBox" class="overview-status-box">
+                <p>Verifica prossimo evento in corso...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- =========================================================
+             VISTA 1: GESTIONE EVENTI
+             ========================================================= -->
+        <div id="eventsTab" class="tab-content" hidden>
+          <div class="admin-view-header">
+            <div>
+              <h1 class="admin-view-title">Gestione Eventi</h1>
+              <p class="admin-view-subtitle">Pubblica nuovi appuntamenti, aggiorna locandine, orari e parcheggi consigliati.</p>
+            </div>
+            <div class="admin-view-actions">
+              <button type="button" class="btn btn--secondary btn--sm" data-goto-tab="aiTab">Precompila da Facebook (AI)</button>
+            </div>
+          </div>
+
           <div class="admin-grid">
             <!-- Form Creazione / Modifica Evento -->
             <div class="admin-panel">
@@ -169,7 +230,7 @@
                       <option value="Degustazione">Degustazione</option>
                       <option value="Incontro">Incontro</option>
                       <option value="Festa">Festa</option>
-                      <option value="Festa">Competizione</option>
+                      <option value="Competizione">Competizione</option>
                     </select>
                   </div>
 
@@ -201,34 +262,35 @@
                   <div class="form-field">
                     <label for="eventPhone" class="form-label">Telefono per info / prenotazioni (facoltativo)</label>
                     <input type="tel" id="eventPhone" class="form-input" placeholder="Es. 333 123 4567">
-                    <span class="form-hint">Se inserito, sul sito apparirà il pulsante per chiamare direttamente con un tocco.</span>
                   </div>
 
                   <div class="form-field">
                     <label for="eventParticipation" class="form-label">Ingresso / Quota (facoltativo)</label>
                     <input type="text" id="eventParticipation" class="form-input" placeholder="Es. Ingresso libero oppure Contributo 15€">
-                    <span class="form-hint">Viene mostrato come badge in evidenza sulla scheda evento.</span>
                   </div>
                 </div>
 
                 <div class="form-field">
                   <label class="form-label">Parcheggi consigliati per l'evento (facoltativo)</label>
-                  <span class="form-hint">Seleziona i parcheggi di Monte di Procida più comodi per raggiungere il luogo:</span>
                   <div id="eventParkingsCheckboxes" class="parkings-checklist"></div>
                   <input type="text" id="eventCustomParking" class="form-input" placeholder="Eventuale parcheggio extra o dedicato per questo evento...">
-                  <span class="form-hint">Es. Parcheggio privato convenzionato / Servizio navetta attivo.</span>
                 </div>
 
                 <div class="form-field">
                   <label for="eventCoverUrl" class="form-label">Link Locandina / Foto Copertina (Google Drive o URL diretto)</label>
                   <input type="url" id="eventCoverUrl" class="form-input" placeholder="https://drive.google.com/file/d/... oppure URL diretto">
-                  <span class="form-hint">Se usi Google Drive, assicurati che la condivisione del file sia impostata su "Chiunque abbia il link".</span>
+                  <span class="form-hint">Su Google Drive imposta la condivisione su "Chiunque abbia il link".</span>
                   <img id="coverPreviewImg" class="cover-preview-img" alt="Anteprima copertina" hidden>
                 </div>
 
                 <div class="form-field">
                   <label for="eventDescription" class="form-label">Programma e descrizione *</label>
                   <textarea id="eventDescription" class="form-textarea" placeholder="Descrivi brevemente i piatti, i produttori ospiti e come partecipare..." required></textarea>
+                </div>
+
+                <div class="form-field">
+                  <label for="eventStory" class="form-label">Racconto post-evento per la Galleria (facoltativo)</label>
+                  <textarea id="eventStory" class="form-textarea" placeholder="A evento concluso, puoi scrivere qui com'è andata la serata per la pagina Galleria..."></textarea>
                 </div>
 
                 <div class="form-actions-row">
@@ -244,12 +306,21 @@
               </form>
             </div>
 
-            <!-- Elenco Eventi Esistenti -->
+            <!-- Elenco Eventi Esistenti con Filtri -->
             <div class="admin-panel">
-              <h2 class="admin-panel__title">Eventi Pubblicati &amp; Caricamento Foto</h2>
-              <p class="form-hint" style="margin-bottom: 1rem;">
-                Dopo un evento concluso, usa il tasto <strong>"Gestisci Foto"</strong> per visualizzare o caricare gli scatti della serata.
-              </p>
+              <div class="admin-panel__head-row">
+                <h2 class="admin-panel__title" style="margin-bottom: 0;">Eventi Pubblicati</h2>
+                <div class="admin-filter-pills" id="adminEventsFilterBar">
+                  <button type="button" class="filter-pill is-active" data-filter="all">Tutti</button>
+                  <button type="button" class="filter-pill" data-filter="upcoming">In programma</button>
+                  <button type="button" class="filter-pill" data-filter="past">Conclusi</button>
+                </div>
+              </div>
+
+              <div class="form-field" style="margin-block: 1rem;">
+                <input type="search" id="adminEventsSearch" class="form-input" placeholder="Cerca evento per titolo o luogo...">
+              </div>
+
               <div class="admin-items-list" id="adminEventsList">
                 <p>Caricamento eventi...</p>
               </div>
@@ -257,8 +328,49 @@
           </div>
         </div>
 
-        <!-- SCHEDA 2: AVVISI E CANALE WHATSAPP -->
+        <!-- =========================================================
+             VISTA 2: GALLERIA FOTOGRAFICA (ALBUM EVENTI)
+             ========================================================= -->
+        <div id="galleryTab" class="tab-content" hidden>
+          <div class="admin-view-header">
+            <div>
+              <h1 class="admin-view-title">Galleria Fotografica</h1>
+              <p class="admin-view-subtitle">
+                Gestisci gli album fotografici e i racconti post-evento visibili nella pagina <a href="galleria.html" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;">galleria.html</a>.
+              </p>
+            </div>
+            <div class="admin-view-actions">
+              <a href="galleria.html" target="_blank" rel="noopener noreferrer" class="btn btn--secondary btn--sm">Apri Galleria Pubblica</a>
+            </div>
+          </div>
+
+          <div class="admin-panel">
+            <div class="admin-panel__head-row" style="margin-bottom: 1rem;">
+              <h2 class="admin-panel__title" style="margin-bottom: 0;">Album per Evento</h2>
+              <div class="admin-filter-pills" id="adminGalleryFilterBar">
+                <button type="button" class="filter-pill is-active" data-gfilter="all">Tutti gli eventi</button>
+                <button type="button" class="filter-pill" data-gfilter="with-photos">Con foto pubblicate</button>
+                <button type="button" class="filter-pill" data-gfilter="empty">Senza foto</button>
+              </div>
+            </div>
+
+            <div class="admin-items-list" id="adminGalleryList">
+              <p>Caricamento album...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- =========================================================
+             VISTA 3: AVVISI & WHATSAPP
+             ========================================================= -->
         <div id="noticesTab" class="tab-content" hidden>
+          <div class="admin-view-header">
+            <div>
+              <h1 class="admin-view-title">Avvisi &amp; Canale WhatsApp</h1>
+              <p class="admin-view-subtitle">Pubblica comunicati urgenti nella barra superiore del sito o condividili su WhatsApp.</p>
+            </div>
+          </div>
+
           <div class="admin-grid">
             <div class="admin-panel">
               <h2 class="admin-panel__title" id="noticePanelTitle">Nuovo Avviso o Comunicato</h2>
@@ -279,12 +391,12 @@
                 <div class="form-field">
                   <label for="noticeExpiresAt" class="form-label">Scadenza (facoltativa)</label>
                   <input type="date" id="noticeExpiresAt" class="form-input">
-                  <span class="form-hint">Dopo questa data l'avviso non verrà più mostrato sul sito.</span>
+                  <span class="form-hint">Dopo questa data l'avviso viene nascosto automaticamente dal sito.</span>
                 </div>
 
                 <label class="form-checkbox">
                   <input type="checkbox" id="noticeIsUrgent">
-                  <span><strong>Avviso urgente:</strong> mostra anche nella barra bordeaux in cima a tutta la homepage.</span>
+                  <span><strong>Avviso urgente:</strong> mostra nella barra bordeaux in cima a tutte le pagine del sito.</span>
                 </label>
 
                 <div class="form-actions-row">
@@ -301,7 +413,7 @@
             </div>
 
             <div class="admin-panel">
-              <h2 class="admin-panel__title">Avvisi Attivi</h2>
+              <h2 class="admin-panel__title">Avvisi Pubblicati</h2>
               <div class="admin-items-list" id="adminNoticesList">
                 <p>Caricamento avvisi...</p>
               </div>
@@ -309,9 +421,17 @@
           </div>
         </div>
 
-        <!-- SCHEDA 3: ISCRITTI NEWSLETTER EMAIL -->
+        <!-- =========================================================
+             VISTA 4: ISCRITTI EMAIL
+             ========================================================= -->
         <div id="subscribersTab" class="tab-content" hidden>
-          <!-- Aggiunta Manuale Iscritto -->
+          <div class="admin-view-header">
+            <div>
+              <h1 class="admin-view-title">Iscritti Newsletter Email</h1>
+              <p class="admin-view-subtitle">Gestisci la mailing list, aggiungi contatti raccolti dal vivo ed esporta l'elenco.</p>
+            </div>
+          </div>
+
           <div class="admin-panel" style="margin-bottom: 1.5rem;">
             <h2 class="admin-panel__title" style="margin-bottom: 0.4rem;">Aggiungi Iscritto Manualmente</h2>
             <p class="form-hint" style="margin-bottom: 1.15rem;">
@@ -338,7 +458,7 @@
           <div class="admin-panel">
             <div class="subscribers-toolbar">
               <div>
-                <h2 class="admin-panel__title" style="margin-bottom: 0.2rem;">Iscritti agli Avvisi Email</h2>
+                <h2 class="admin-panel__title" style="margin-bottom: 0.2rem;">Elenco Contatti</h2>
                 <p class="form-hint" id="subscribersCountLabel">Totale iscritti: 0</p>
               </div>
 
@@ -352,12 +472,79 @@
               </div>
             </div>
 
+            <div class="form-field" style="margin-bottom: 1rem;">
+              <input type="search" id="subscribersSearch" class="form-input" placeholder="Filtra iscritti per email o nome...">
+            </div>
+
             <div class="form-feedback" id="subscribersFeedback" role="status" style="margin-bottom: 1rem;"></div>
 
             <div class="admin-items-list" id="subscribersList">
               <p>Caricamento iscritti...</p>
             </div>
           </div>
+        </div>
+
+        <!-- =========================================================
+             VISTA 5: IMPORTA DA FACEBOOK CON AI
+             ========================================================= -->
+        <div id="aiTab" class="tab-content" hidden>
+          <div class="admin-view-header">
+            <div>
+              <h1 class="admin-view-title">Importa da Facebook con AI</h1>
+              <p class="admin-view-subtitle">
+                Incolla il link di un post o carica la locandina: l'AI estrae i dati e ti porta direttamente al modulo precompilato.
+              </p>
+            </div>
+          </div>
+
+          <section class="admin-panel ai-import-panel" aria-labelledby="aiImportTitle">
+            <div class="stack-form">
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label for="aiEndpointUrl" class="form-label">URL Endpoint Google Apps Script *</label>
+                  <input type="url" id="aiEndpointUrl" class="form-input" placeholder="https://script.google.com/macros/s/.../exec">
+                  <span class="form-hint">Salvato automaticamente in questo browser per i prossimi accessi.</span>
+                </div>
+
+                <div class="form-field">
+                  <label for="aiFbUrl" class="form-label">URL del post Facebook</label>
+                  <input type="url" id="aiFbUrl" class="form-input" placeholder="https://www.facebook.com/...">
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="aiFbText" class="form-label">Testo del post Facebook (facoltativo o fallback)</label>
+                <textarea id="aiFbText" class="form-textarea ai-textarea-compact" placeholder="Incolla qui il testo del post se Facebook blocca l'anteprima pubblica o per aggiungere dettagli..."></textarea>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label for="aiPosterFile" class="form-label">Carica foto locandina per lettura AI (JPG/PNG/WEBP, max 4 MB)</label>
+                  <input type="file" id="aiPosterFile" class="form-input ai-file-input" accept="image/jpeg,image/png,image/webp">
+                  <div id="aiPosterPreviewWrap" class="ai-poster-preview" hidden>
+                    <img id="aiPosterPreviewImg" alt="Anteprima locandina caricata">
+                    <button type="button" id="aiPosterRemoveBtn" class="btn btn--secondary btn--sm">Rimuovi foto</button>
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="aiPosterUrl" class="form-label">URL locandina / Google Drive (facoltativo)</label>
+                  <input type="url" id="aiPosterUrl" class="form-input" placeholder="https://drive.google.com/file/d/... oppure URL immagine">
+                  <span class="form-hint">Se presente, verrà usato anche per precompilare la copertina dell'evento.</span>
+                </div>
+              </div>
+
+              <div class="form-actions-row">
+                <button type="button" class="btn btn--primary" id="aiAnalyzeBtn">
+                  <span>Analizza con AI</span>
+                </button>
+              </div>
+
+              <div class="form-feedback" id="aiFeedback" role="status"></div>
+
+              <div id="aiResultPanel" class="ai-result-panel" hidden></div>
+            </div>
+          </section>
         </div>
 
       </div>
