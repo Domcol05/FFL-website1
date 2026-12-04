@@ -356,6 +356,7 @@ function initNewsletterForm() {
           name,
           consent: true,
           consentAt: serverTimestamp(),
+          subscribedAt: serverTimestamp(),
           consentTextVersion: 'v1',
           source: 'sito',
         });

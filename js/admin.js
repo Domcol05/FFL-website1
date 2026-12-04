@@ -718,6 +718,7 @@ function initManualSubscriberForm() {
         name: name || '',
         consent: true,
         consentAt: serverTimestamp(),
+        subscribedAt: serverTimestamp(),
         consentTextVersion: 'v1',
         source: 'manuale_direttivo',
       });
