@@ -765,14 +765,21 @@ body {
 /* ==========================================================================
    RESPONSIVE TABLET & MOBILE (Bottom Navigation Bar stile App)
    ========================================================================== */
+/* ==========================================================================
+   RESPONSIVE TABLET & MOBILE (Bottom Navigation Bar stile App)
+   ========================================================================== */
 @media (max-width: 980px) {
   .admin-body {
-    padding-bottom: 76px; /* Spazio per la barra fissa in basso */
+    padding-bottom: 78px;
   }
 
   .admin-header {
     padding-block: 0.7rem;
     padding-inline: 0.9rem;
+  }
+
+  .admin-header__inner {
+    flex-wrap: nowrap;
   }
 
   .admin-header__title {
@@ -783,100 +790,106 @@ body {
     display: none;
   }
 
+  .admin-header__actions {
+    flex-shrink: 0;
+  }
+
   .admin-workspace {
-    grid-template-columns: 1fr;
+    display: block;
     min-height: auto;
   }
 
-  /* Sidebar trasformata in Bottom Tab Bar fissa */
+  /* Barra inferiore fissa in basso */
   .admin-sidebar {
     position: fixed;
     bottom: 0;
     left: 0;
     right: 0;
-    z-index: 50;
-    flex-direction: row;
-    align-items: stretch;
-    justify-content: space-around;
-    gap: 0.15rem;
-    padding: 0.4rem 0.35rem calc(0.4rem + env(safe-area-inset-bottom, 0px));
-    background-color: var(--color-surface);
-    border-right: none;
-    border-top: 1.5px solid var(--color-border-strong);
-    box-shadow: 0 -4px 18px rgba(42, 18, 24, 0.08);
+    z-index: 999;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    justify-content: space-between !important;
+    gap: 0 !important;
+    width: 100% !important;
+    padding: 0.35rem 0.25rem calc(0.35rem + env(safe-area-inset-bottom, 0px)) !important;
+    background-color: var(--color-surface) !important;
+    border-right: none !important;
+    border-top: 1.5px solid var(--color-border-strong) !important;
+    box-shadow: 0 -4px 18px rgba(42, 18, 24, 0.1) !important;
   }
 
+  /* Nasconde etichette e link pagine pubbliche su mobile */
   .admin-sidebar__label,
-  .admin-sidebar__links {
-    display: none;
+  .admin-sidebar__links,
+  .admin-sidebar__ext {
+    display: none !important;
   }
 
-  .admin-sidebar__group {
-    display: contents; /* Fonde i gruppi in un'unica barra uniforme */
-  }
-
+  /* Appiattisce i contenitori dei gruppi e della nav */
+  .admin-sidebar__group,
   .admin-nav {
-    display: contents;
+    display: contents !important;
   }
 
+  /* I 6 pulsanti di navigazione equamente distribuiti */
   .admin-nav__btn {
-    position: relative;
-    flex: 1 1 0;
-    min-width: 0;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.2rem;
-    padding: 0.4rem 0.2rem;
-    border: none;
-    border-radius: var(--radius-sm);
-    font-size: 0.68rem;
-    font-weight: 700;
-    line-height: 1.15;
-    text-align: center;
-    background: transparent;
-  }
-
-  .admin-nav__btn span:not(.admin-nav__badge) {
-    display: block;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    position: relative !important;
+    flex: 1 1 0% !important;
+    width: auto !important;
+    min-width: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.22rem !important;
+    padding: 0.42rem 0.15rem !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: var(--radius-sm) !important;
+    background: transparent !important;
+    color: var(--color-text-muted) !important;
+    font-size: 0.66rem !important;
+    font-weight: 700 !important;
+    line-height: 1.1 !important;
+    text-align: center !important;
   }
 
   .admin-nav__btn svg {
-    width: 19px;
-    height: 19px;
+    width: 19px !important;
+    height: 19px !important;
+    margin: 0 auto !important;
+    flex-shrink: 0 !important;
   }
 
-  .admin-nav__btn--ai {
-    background: transparent;
-    border: none;
+  .admin-nav__btn span:not(.admin-nav__badge) {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    text-align: center !important;
   }
 
   .admin-nav__btn.is-active {
-    background-color: rgba(74, 21, 37, 0.09);
-    color: var(--color-primary);
-    box-shadow: none;
+    background-color: rgba(74, 21, 37, 0.1) !important;
+    color: var(--color-primary) !important;
+    box-shadow: none !important;
   }
 
-  /* Badge contatore compatto in alto a destra sull'icona */
+  /* Badge contatore sopra l'icona */
   .admin-nav__badge {
-    position: absolute;
-    top: 2px;
-    right: 14%;
-    margin-left: 0;
-    padding: 0.05rem 0.34rem;
-    font-size: 0.62rem;
-    line-height: 1.2;
-    background-color: var(--color-primary);
-    color: #FFFFFF;
-  }
-
-  .admin-nav__btn.is-active .admin-nav__badge {
-    background-color: var(--color-primary);
-    color: #FFFFFF;
+    position: absolute !important;
+    top: 2px !important;
+    left: 54% !important;
+    margin: 0 !important;
+    padding: 0.06rem 0.34rem !important;
+    border-radius: 999px !important;
+    font-size: 0.6rem !important;
+    line-height: 1.15 !important;
+    background-color: var(--color-primary) !important;
+    color: #FFFFFF !important;
   }
 
   .admin-content {
@@ -986,4 +999,4 @@ body {
     flex-direction: column;
     align-items: flex-start;
   }
-}
+} 
