@@ -139,10 +139,11 @@
               <p class="admin-view-subtitle">Stato in tempo reale dei contenuti pubblicati su Flegrea Food Lovers.</p>
             </div>
             <div class="admin-view-actions">
-              <button type="button" class="btn btn--primary btn--sm" data-goto-tab="eventsTab">+ Nuovo Evento</button>
-              <button type="button" class="btn btn--secondary btn--sm" data-goto-tab="noticesTab">+ Nuovo Avviso</button>
-              <button type="button" class="btn btn--secondary btn--sm" data-goto-tab="aiTab">Importa con AI</button>
-            </div>
+  <button type="button" class="btn btn--primary btn--sm" data-goto-tab="eventsTab">+ Nuovo Evento</button>
+  <button type="button" class="btn btn--secondary btn--sm" data-goto-tab="noticesTab">+ Nuovo Avviso</button>
+  <button type="button" class="btn btn--secondary btn--sm" data-goto-tab="aiTab">Importa con AI</button>
+  <button type="button" class="btn btn--secondary btn--sm" id="downloadBackupBtn">Scarica Backup (.json)</button>
+</div>
           </div>
 
           <!-- 4 KPI Cards -->
@@ -550,6 +551,27 @@
       </div>
     </section>
   </main>
+
+  <!-- MODALE DI CONFERMA AZIONI IRREVERSIBILI -->
+  <div class="admin-modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" hidden>
+    <div class="admin-modal-card">
+      <div class="admin-modal-icon" aria-hidden="true">!</div>
+      <h2 class="admin-modal-title" id="confirmModalTitle">Conferma azione</h2>
+      <p class="admin-modal-desc" id="confirmModalMessage"></p>
+
+      <div class="form-field" id="confirmKeywordWrap" hidden style="margin-top: 0.9rem;">
+        <label for="confirmKeywordInput" class="form-label" id="confirmKeywordLabel">
+          Digita <strong>ELIMINA</strong> per confermare:
+        </label>
+        <input type="text" id="confirmKeywordInput" class="form-input" autocomplete="off" placeholder="ELIMINA">
+      </div>
+
+      <div class="admin-modal-actions">
+        <button type="button" class="btn btn--secondary btn--sm" id="confirmModalCancelBtn">Annulla</button>
+        <button type="button" class="btn btn--danger btn--sm" id="confirmModalOkBtn">Conferma eliminazione</button>
+      </div>
+    </div>
+  </div>
 
   <script type="module" src="js/admin.js"></script>
 </body>

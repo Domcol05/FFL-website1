@@ -68,6 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   initAuthFlow();
+  initDatabaseBackup();
   initAiAssistant();
   initEventForm();
   initEventsFilters();
@@ -76,6 +77,161 @@ document.addEventListener('DOMContentLoaded', () => {
   initManualSubscriberForm();
   initSubscriberExports();
 });
+
+/* ==========================================================================
+   MODALE DI CONFERMA AZIONI IRREVERSIBILI
+   ========================================================================== */
+function askDestructiveConfirmation({
+  title = 'Conferma azione irreversibile',
+  message = 'Questa operazione non può essere annullata.',
+  confirmLabel = 'Elimina definitivamente',
+  requireKeyword = null,
+} = {}) {
+  return new Promise((resolve) => {
+    const modal = document.getElementById('confirmModal');
+    const titleEl = document.getElementById('confirmModalTitle');
+    const msgEl = document.getElementById('confirmModalMessage');
+    const keywordWrap = document.getElementById('confirmKeywordWrap');
+    const keywordLabel = document.getElementById('confirmKeywordLabel');
+    const keywordInput = document.getElementById('confirmKeywordInput');
+    const cancelBtn = document.getElementById('confirmModalCancelBtn');
+    const okBtn = document.getElementById('confirmModalOkBtn');
+
+    if (!modal || !okBtn || !cancelBtn) {
+      resolve(window.confirm(`${title}\n\n${message}`));
+      return;
+    }
+
+    titleEl.textContent = title;
+    msgEl.textContent = message;
+    okBtn.textContent = confirmLabel;
+    keywordInput.value = '';
+
+    if (requireKeyword) {
+      keywordWrap.hidden = false;
+      keywordLabel.innerHTML = `Digita <strong>${escapeHtml(requireKeyword)}</strong> per sbloccare il pulsante:`;
+      keywordInput.placeholder = requireKeyword;
+      okBtn.disabled = true;
+    } else {
+      keywordWrap.hidden = true;
+      okBtn.disabled = false;
+    }
+
+    const onInput = () => {
+      if (!requireKeyword) return;
+      okBtn.disabled = keywordInput.value.trim().toUpperCase() !== requireKeyword.toUpperCase();
+    };
+
+    const cleanup = (result) => {
+      modal.hidden = true;
+      keywordInput.removeEventListener('input', onInput);
+      cancelBtn.removeEventListener('click', onCancel);
+      okBtn.removeEventListener('click', onConfirm);
+      modal.removeEventListener('click', onBackdropClick);
+      document.removeEventListener('keydown', onKeydown);
+      resolve(result);
+    };
+
+    const onCancel = () => cleanup(false);
+    const onConfirm = () => {
+      if (okBtn.disabled) return;
+      cleanup(true);
+    };
+    const onBackdropClick = (e) => {
+      if (e.target === modal) cleanup(false);
+    };
+    const onKeydown = (e) => {
+      if (e.key === 'Escape') cleanup(false);
+      if (e.key === 'Enter' && !okBtn.disabled) {
+        e.preventDefault();
+        cleanup(true);
+      }
+    };
+
+    keywordInput.addEventListener('input', onInput);
+    cancelBtn.addEventListener('click', onCancel);
+    okBtn.addEventListener('click', onConfirm);
+    modal.addEventListener('click', onBackdropClick);
+    document.addEventListener('keydown', onKeydown);
+
+    modal.hidden = false;
+    if (requireKeyword) {
+      setTimeout(() => keywordInput.focus(), 40);
+    } else {
+      setTimeout(() => cancelBtn.focus(), 40);
+    }
+  });
+}
+
+/* ==========================================================================
+   BACKUP COMPLETO DEL DATABASE (.JSON)
+   ========================================================================== */
+function initDatabaseBackup() {
+  const backupBtn = document.getElementById('downloadBackupBtn');
+  if (!backupBtn) return;
+
+  backupBtn.addEventListener('click', async () => {
+    const labelEl = backupBtn.querySelector('span') || backupBtn;
+    const originalText = labelEl.textContent;
+    backupBtn.disabled = true;
+    labelEl.textContent = 'Esportazione in corso...';
+
+    try {
+      const [eventsSnap, noticesSnap, subscribersSnap] = await Promise.all([
+        getDocs(collection(db, 'events')),
+        getDocs(collection(db, 'notices')),
+        getDocs(collection(db, 'subscribers')),
+      ]);
+
+      const serializeDoc = (docSnap) => {
+        const raw = docSnap.data();
+        const clean = {};
+        for (const [k, v] of Object.entries(raw)) {
+          if (v && typeof v.toDate === 'function') {
+            clean[k] = v.toDate().toISOString();
+          } else {
+            clean[k] = v;
+          }
+        }
+        return { id: docSnap.id, ...clean };
+      };
+
+      const backupPayload = {
+        association: 'Flegrea Food Lovers (FFL)',
+        exportedAt: new Date().toISOString(),
+        exportedBy: auth.currentUser ? auth.currentUser.email : 'direttivo',
+        counts: {
+          events: eventsSnap.size,
+          notices: noticesSnap.size,
+          subscribers: subscribersSnap.size,
+        },
+        collections: {
+          events: eventsSnap.docs.map(serializeDoc),
+          notices: noticesSnap.docs.map(serializeDoc),
+          subscribers: subscribersSnap.docs.map(serializeDoc),
+        },
+      };
+
+      const today = new Date().toISOString().slice(0, 10);
+      const jsonStr = JSON.stringify(backupPayload, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup-ffl-database-${today}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert('Errore durante la creazione del backup: ' + (err.message || 'riprova tra poco.'));
+    } finally {
+      backupBtn.disabled = false;
+      labelEl.textContent = originalText;
+    }
+  });
+}
 
 /* 1. Navigazione Sidebar e Pulsanti Rapidi */
 function switchToTab(tabId) {
@@ -156,7 +312,14 @@ function initAuthFlow() {
     }
   });
 
-  logoutBtn.addEventListener('click', () => signOut(auth));
+  logoutBtn.addEventListener('click', async () => {
+    const ok = await askDestructiveConfirmation({
+      title: 'Disconnetti dall’Area Direttivo',
+      message: 'Vuoi uscire dalla sessione corrente? Dovrai reinserire email e password al prossimo accesso.',
+      confirmLabel: 'Esci ora',
+    });
+    if (ok) signOut(auth);
+  });
 }
 
 async function loadAllAdminData() {
@@ -179,7 +342,6 @@ function renderOverview() {
   const activeNotices = cachedNotices.filter((n) => !isNoticeExpired(n, now));
   const urgentNotice = activeNotices.find((n) => n.isUrgent) || null;
 
-  // Badge nella sidebar
   const navEvents = document.getElementById('navCountEvents');
   const navGallery = document.getElementById('navCountGallery');
   const navNotices = document.getElementById('navCountNotices');
@@ -189,7 +351,6 @@ function renderOverview() {
   if (navNotices) navNotices.textContent = String(activeNotices.length);
   if (navSubs) navSubs.textContent = String(cachedSubscribers.length);
 
-  // KPI Cards
   const kpiUp = document.getElementById('kpiUpcomingEvents');
   const kpiNextName = document.getElementById('kpiNextEventName');
   const kpiGal = document.getElementById('kpiGalleryAlbums');
@@ -217,7 +378,6 @@ function renderOverview() {
 
   if (kpiSub) kpiSub.textContent = String(cachedSubscribers.length);
 
-  // Box stato barra urgente
   const urgentBox = document.getElementById('overviewUrgentBox');
   if (urgentBox) {
     if (urgentNotice) {
@@ -233,7 +393,6 @@ function renderOverview() {
     }
   }
 
-  // Box prossimo appuntamento
   const nextEventBox = document.getElementById('overviewNextEventBox');
   if (nextEventBox) {
     if (upcoming.length > 0) {
@@ -297,7 +456,14 @@ function initEventForm() {
     }
   });
 
-  cancelBtn.addEventListener('click', resetEventForm);
+  cancelBtn.addEventListener('click', async () => {
+    const ok = await askDestructiveConfirmation({
+      title: 'Annullare le modifiche?',
+      message: 'Le modifiche non salvate apportate a questo evento andranno perse.',
+      confirmLabel: 'Scarta modifiche',
+    });
+    if (ok) resetEventForm();
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -565,13 +731,23 @@ function renderEventsList() {
     waBtn.className = 'btn btn--whatsapp btn--sm';
     waBtn.textContent = 'Condividi su WhatsApp';
 
-    // 4. Elimina Evento
+    // 4. Elimina Evento (con conferma protetta)
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.className = 'btn btn--danger btn--sm';
     delBtn.textContent = 'Elimina';
     delBtn.addEventListener('click', async () => {
-      if (!confirm(`Vuoi eliminare definitivamente "${ev.title}"?`)) return;
+      const photosNote = galleryCount > 0
+        ? ` Verrà rimosso anche il relativo album con ${galleryCount} foto dalla Galleria.`
+        : '';
+      const confirmed = await askDestructiveConfirmation({
+        title: `Eliminare "${ev.title}"?`,
+        message: `Stai per cancellare definitivamente questo evento dal sito e dal database.${photosNote}`,
+        confirmLabel: 'Elimina evento',
+        requireKeyword: 'ELIMINA',
+      });
+      if (!confirmed) return;
+
       delBtn.disabled = true;
       try {
         await deleteDoc(doc(db, 'events', id));
@@ -657,7 +833,6 @@ function renderGalleryAlbumsList() {
     const body = document.createElement('div');
     body.className = 'gallery-adder';
 
-    // Anteprima miniature esistenti con rimozione rapida
     if (photos.length > 0) {
       const grid = document.createElement('div');
       grid.className = 'admin-gallery-grid';
@@ -678,7 +853,13 @@ function renderGalleryAlbumsList() {
         removeBtn.className = 'btn btn--danger btn--xs';
         removeBtn.textContent = 'Rimuovi';
         removeBtn.addEventListener('click', async () => {
-          if (!confirm('Rimuovere questa foto dall’album?')) return;
+          const confirmed = await askDestructiveConfirmation({
+            title: 'Rimuovere foto dall’album?',
+            message: `La foto verrà scollegata dall'album "${ev.title}" (il file originale su Google Drive non viene toccato).`,
+            confirmLabel: 'Rimuovi foto',
+          });
+          if (!confirmed) return;
+
           removeBtn.disabled = true;
           try {
             await updateDoc(doc(db, 'events', id), {
@@ -699,7 +880,6 @@ function renderGalleryAlbumsList() {
       body.appendChild(grid);
     }
 
-    // Aggiunta nuovi link Google Drive
     const textarea = document.createElement('textarea');
     textarea.rows = 2;
     textarea.className = 'form-textarea';
@@ -772,7 +952,14 @@ function initNoticeForm() {
   const submitBtn = document.getElementById('noticeSubmitBtn');
   const cancelBtn = document.getElementById('cancelNoticeEditBtn');
 
-  cancelBtn.addEventListener('click', resetNoticeForm);
+  cancelBtn.addEventListener('click', async () => {
+    const ok = await askDestructiveConfirmation({
+      title: 'Annullare le modifiche?',
+      message: 'Le modifiche non salvate apportate a questo avviso andranno perse.',
+      confirmLabel: 'Scarta modifiche',
+    });
+    if (ok) resetNoticeForm();
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -949,7 +1136,13 @@ async function loadNotices() {
       delBtn.className = 'btn btn--danger btn--sm';
       delBtn.textContent = 'Elimina';
       delBtn.addEventListener('click', async () => {
-        if (!confirm(`Eliminare l'avviso "${n.title}"?`)) return;
+        const confirmed = await askDestructiveConfirmation({
+          title: `Eliminare l'avviso "${n.title}"?`,
+          message: 'L’avviso verrà rimosso definitivamente dal sito e non potrà essere recuperato.',
+          confirmLabel: 'Elimina avviso',
+        });
+        if (!confirmed) return;
+
         delBtn.disabled = true;
         try {
           await deleteDoc(doc(db, 'notices', id));
@@ -1076,7 +1269,14 @@ function renderSubscribersList() {
     delBtn.className = 'btn btn--danger btn--sm';
     delBtn.textContent = 'Rimuovi';
     delBtn.addEventListener('click', async () => {
-      if (!confirm(`Rimuovere ${sub.email} dalla lista?`)) return;
+      const confirmed = await askDestructiveConfirmation({
+        title: 'Rimuovere iscritto dalla newsletter?',
+        message: `Stai per cancellare definitivamente il contatto ${sub.email} dall'elenco degli iscritti.`,
+        confirmLabel: 'Rimuovi contatto',
+        requireKeyword: 'ELIMINA',
+      });
+      if (!confirmed) return;
+
       delBtn.disabled = true;
       try {
         await deleteDoc(doc(db, 'subscribers', sub.id));

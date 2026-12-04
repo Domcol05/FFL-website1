@@ -1000,3 +1000,75 @@ body {
     align-items: flex-start;
   }
 } 
+
+/* ==========================================================================
+   MODALE DI CONFERMA AZIONI IRREVERSIBILI
+   ========================================================================== */
+.admin-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background-color: rgba(34, 12, 19, 0.62);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.admin-modal-card {
+  width: 100%;
+  max-width: 440px;
+  background-color: var(--color-surface);
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  box-shadow: 0 20px 45px rgba(34, 12, 19, 0.28);
+}
+
+.admin-modal-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background-color: #FDEDEC;
+  border: 1.5px solid #E6B0AA;
+  color: #922B21;
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.85rem;
+}
+
+.admin-modal-title {
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  color: var(--color-primary);
+  margin-bottom: 0.45rem;
+}
+
+.admin-modal-desc {
+  font-size: var(--text-sm);
+  color: var(--color-text);
+  line-height: 1.55;
+}
+
+.admin-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin-top: 1.35rem;
+}
+
+@media (max-width: 480px) {
+  .admin-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .admin-modal-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
