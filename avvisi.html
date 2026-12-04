@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Avvisi e Contatti — Flegrea Food Lovers (FFL)</title>
-  <meta name="description" content="Comunicazioni ufficiali, iscrizione agli avvisi via email, canale WhatsApp e recapiti dell'associazione Flegrea Food Lovers a Monte di Procida.">
+  <title>Avvisi, FAQ e Contatti — Flegrea Food Lovers (FFL)</title>
+  <meta name="description" content="Comunicazioni ufficiali, domande frequenti (FAQ), canale WhatsApp, iscrizione agli avvisi via email e recapiti dell'associazione Flegrea Food Lovers a Monte di Procida.">
 
   <!-- Open Graph Meta Tags -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Flegrea Food Lovers">
-  <meta property="og:title" content="Avvisi e Contatti — Flegrea Food Lovers (FFL)">
-  <meta property="og:description" content="Comunicazioni ufficiali, iscrizione agli avvisi via email, canale WhatsApp e recapiti dell'associazione Flegrea Food Lovers a Monte di Procida.">
+  <meta property="og:title" content="Avvisi, FAQ e Contatti — Flegrea Food Lovers (FFL)">
+  <meta property="og:description" content="Comunicazioni ufficiali, domande frequenti e recapiti dell'associazione Flegrea Food Lovers a Monte di Procida.">
   <meta property="og:image" content="assets/img/logo-ffl.png">
 
   <!-- Google Fonts: Fraunces + Plus Jakarta Sans -->
@@ -40,173 +40,109 @@
     </div>
   </div>
 
-  <!-- HEADER PRINCIPALE -->
-  <header class="site-header">
-    <div class="wrap site-header__inner">
-      <a href="index.html" class="brand" aria-label="Torna alla home di Flegrea Food Lovers">
-        <img
-          src="assets/img/logo-ffl.png"
-          alt="Logo Flegrea Food Lovers"
-          class="brand__logo"
-          onerror="this.style.display='none'"
-        >
-        <div>
-          <span class="brand__name">Flegrea Food Lovers</span>
-          <span class="brand__sub">Monte di Procida &bull; Campi Flegrei</span>
-        </div>
-      </a>
-
-      <nav class="nav-desktop" aria-label="Navigazione principale">
-        <a href="index.html" class="nav-link">Home</a>
-        <a href="chi-siamo.html" class="nav-link">Chi siamo</a>
-        <a href="eventi.html" class="nav-link">Eventi e Foto</a>
-        <a href="parcheggi.html" class="nav-link">Parcheggi</a>
-        <a href="avvisi.html" class="nav-link" aria-current="page">Avvisi e Contatti</a>
-      </nav>
-
-      <div class="header-actions">
-        <a
-          href="https://whatsapp.com/channel/"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn btn--whatsapp btn--sm"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-3s.75-2.13 1.01-2.42c.27-.29.58-.36.78-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2.01.89 2.15.07.15.12.32.02.51-.1.19-.14.32-.29.49-.14.17-.3.38-.43.51-.14.14-.29.3-.13.58.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.39-.24.65-.14.27.1 1.69.8 1.98.94.29.14.48.22.55.34.07.12.07.69-.17 1.37z"/>
-          </svg>
-          <span>Canale WhatsApp</span>
-        </a>
-
-        <button
-          type="button"
-          class="menu-toggle"
-          id="menuToggle"
-          aria-label="Apri menu di navigazione"
-          aria-expanded="false"
-          aria-controls="mobileDrawer"
-        >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-            <line x1="4" y1="6" x2="20" y2="6"></line>
-            <line x1="4" y1="12" x2="20" y2="12"></line>
-            <line x1="4" y1="18" x2="20" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-    </div>
-
-    <!-- Menu mobile espandibile -->
-    <div class="mobile-drawer" id="mobileDrawer">
-      <ul class="mobile-drawer__list">
-        <li><a href="index.html" class="mobile-drawer__link">Home</a></li>
-        <li><a href="chi-siamo.html" class="mobile-drawer__link">Chi siamo</a></li>
-        <li><a href="eventi.html" class="mobile-drawer__link">Eventi e Foto</a></li>
-        <li><a href="parcheggi.html" class="mobile-drawer__link">Parcheggi</a></li>
-        <li><a href="avvisi.html" class="mobile-drawer__link">Avvisi e Contatti</a></li>
-      </ul>
-      <a
-        href="https://whatsapp.com/channel/"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="btn btn--whatsapp"
-        style="width: 100%;"
-      >
-        <span>Unisciti al Canale WhatsApp</span>
-      </a>
-    </div>
-  </header>
+  <!-- HEADER CENTRALIZZATO (popolato da js/utils.js) -->
+  <header class="site-header"></header>
 
   <main>
-    <!-- INTESTAZIONE PAGINA -->
-    <main class="page-avvisi"></main>
-    
-
-    <!-- 1. BACHECA AVVISI + CANALE WHATSAPP -->
+    <!-- 1. BACHECA AVVISI -->
     <section class="section" id="bacheca-avvisi">
       <div class="wrap reveal">
         <div class="section__header">
           <div>
-            <h2 class="section__title">Ultimi Avvisi dell'Associazione</h2>
+            <h1 class="section__title">Ultimi Avvisi dell'Associazione</h1>
             <p class="section__subtitle">
               Comunicazioni tempestive su aperture prenotazioni, orari ed eventuali variazioni meteo.
             </p>
           </div>
         </div>
 
-        <div class="comm-grid">
-          <!-- Elenco avvisi caricati live da Firebase -->
-          <div class="notices-list" id="noticesContainer">
-  <p class="timeline-loading-msg">Caricamento avvisi in corso...</p>
-</div>
+        <!-- Elenco avvisi caricati live da Firebase -->
+        <div class="notices-list" id="noticesContainer" style="max-width: 820px;">
+          <p class="timeline-loading-msg">Caricamento avvisi in corso...</p>
+        </div>
+      </div>
+    </section>
 
-          <!-- Card Canale WhatsApp -->
-          <aside class="whatsapp-card">
-            <div class="whatsapp-card__icon" aria-hidden="true">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-3s.75-2.13 1.01-2.42c.27-.29.58-.36.78-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2.01.89 2.15.07.15.12.32.02.51-.1.19-.14.32-.29.49-.14.17-.3.38-.43.51-.14.14-.29.3-.13.58.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.39-.24.65-.14.27.1 1.69.8 1.98.94.29.14.48.22.55.34.07.12.07.69-.17 1.37z"/>
-              </svg>
-            </div>
-            <h3 class="whatsapp-card__title">Canale WhatsApp Ufficiale</h3>
-            <p class="whatsapp-card__text">
-              Il canale diretto e non invasivo: ricevi locandine, link di prenotazione e promemoria senza notifiche superflue.
+    <!-- 2. DOMANDE FREQUENTI (FAQ) -->
+    <section class="section section--alt" id="faq">
+      <div class="wrap reveal">
+        <div class="section__header">
+          <div>
+            <h2 class="section__title">Domande Frequenti (FAQ)</h2>
+            <p class="section__subtitle">
+              Le risposte rapide ai dubbi più comuni su partecipazione agli eventi, prenotazioni, logistica e adesione all'associazione.
             </p>
-            <a
-              href="https://whatsapp.com/channel/"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn btn--whatsapp"
-              style="width: 100%;"
-            >
-              <span>Entra nel Canale WhatsApp</span>
-            </a>
-          </aside>
+          </div>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary class="faq-item__question">Gli eventi sono aperti a tutti o solo ai soci?</summary>
+            <div class="faq-item__answer">
+              <p>
+                La maggior parte delle feste popolari, delle rassegne e degli incontri culturali in piazza è <strong>aperta a tutti</strong>. Per alcune degustazioni guidate o cene a numero chiuso può essere richiesta la prenotazione anticipata o il tesseramento associativo, indicato chiaramente nella scheda di ogni singolo evento.
+              </p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary class="faq-item__question">Come posso prenotare un posto per una degustazione?</summary>
+            <div class="faq-item__answer">
+              <p>
+                Quando un evento prevede posti limitati, nella sezione <a href="eventi.html">Eventi</a> trovi il pulsante <em>"Maggiori info"</em> con i recapiti telefonici dedicati o il link diretto di prenotazione. Ti consigliamo di iscriverti anche al nostro <strong>Canale WhatsApp</strong> per ricevere l'avviso non appena aprono le liste.
+              </p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary class="faq-item__question">Cosa succede in caso di pioggia o maltempo?</summary>
+            <div class="faq-item__answer">
+              <p>
+                In caso di condizioni meteo avverse, eventuali rinvii o spostamenti al coperto vengono comunicati tempestivamente nella <strong>barra avvisi in cima al sito</strong>, in questa pagina e sul Canale WhatsApp ufficiale almeno qualche ora prima dell'inizio.
+              </p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary class="faq-item__question">Dove posso parcheggiare o come arrivo con i mezzi pubblici?</summary>
+            <div class="faq-item__answer">
+              <p>
+                Abbiamo preparato una guida dedicata nella pagina <a href="parcheggi.html">Come arrivare</a> con la mappa dei parcheggi gratuiti e su strisce blu di Monte di Procida, gli orari delle linee autobus <strong>EAV 101, 135 e 153</strong> e le coincidenze con la ferrovia <strong>Cumana</strong>.
+              </p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary class="faq-item__question">Sono previste opzioni per intolleranze alimentari o celiachia?</summary>
+            <div class="faq-item__answer">
+              <p>
+                Dipende dalla tipologia dell'evento e dai produttori ospitati. Se hai esigenze alimentari specifiche, contattaci telefonicamente o via email prima dell'evento: verificheremo insieme agli espositori le alternative disponibili.
+              </p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary class="faq-item__question">Come posso collaborare come produttore o diventare socio FFL?</summary>
+            <div class="faq-item__answer">
+              <p>
+                Siamo sempre felici di conoscere cantine, aziende agricole, forni, ristoratori e volontari del territorio flegreo. Scrivici a <a href="mailto:flegreafoodlovers@gmail.com">flegreafoodlovers@gmail.com</a> oppure contattaci ai numeri indicati qui sotto.
+              </p>
+            </div>
+          </details>
         </div>
       </div>
     </section>
 
-    <!-- 2. ISCRIZIONE NOTIFICHE EMAIL -->
-    <section class="section section--brand" id="newsletter">
-      <div class="wrap newsletter-grid reveal">
-        <div>
-          <h2 class="section__title">Ricevi gli avvisi via Email</h2>
-          <p class="newsletter__text">
-            Preferisci ricevere un'email riassuntiva? Iscriviti alla nostra newsletter: ti contatteremo solo per nuovi eventi confermati o comunicazioni urgenti del direttivo.
-          </p>
-        </div>
-
-        <form class="newsletter-form" id="newsletterForm" novalidate>
-          <!-- Honeypot anti-spam -->
-          <div class="hp-field" aria-hidden="true">
-            <label for="subWebsite">Sito web</label>
-            <input type="text" id="subWebsite" name="website" tabindex="-1" autocomplete="off">
-          </div>
-
-          <div class="form-field">
-            <label for="subName" class="form-label">Nome (facoltativo)</label>
-            <input type="text" id="subName" name="name" class="form-input" placeholder="Es. Marco">
-          </div>
-
-          <div class="form-field">
-            <label for="subEmail" class="form-label">Il tuo indirizzo Email *</label>
-            <input type="email" id="subEmail" name="email" class="form-input" placeholder="nome@esempio.it" required>
-          </div>
-
-          <label class="form-checkbox">
-            <input type="checkbox" id="subPrivacy" required>
-            <span>Acconsento a ricevere comunicazioni via email sugli eventi dell'associazione Flegrea Food Lovers.</span>
-          </label>
-
-          <button type="submit" class="btn btn--primary" id="subSubmitBtn">
-            <span>Iscrivimi alle novità</span>
-          </button>
-
-          <div class="form-feedback" id="newsletterFeedback" role="status" aria-live="polite"></div>
-        </form>
-      </div>
-    </section>
-
-    <!-- 3. BOX RECAPITI DELL'ASSOCIAZIONE -->
+    <!-- 4. BOX RECAPITI DELL'ASSOCIAZIONE -->
     <section class="section">
       <div class="wrap">
+        <div class="section__header">
+          <div>
+            <h2 class="section__title">Contatti</h2>
+            <p class="section__subtitle">
+              "Non hai trovato la risposta che cercavi? Contattaci direttamente, ti risponderemo al più presto."
+            </p>
+          </div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem;">
           <!-- CARD 1: TELEFONO -->
           <div style="background-color: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 1.75rem; box-shadow: var(--shadow-card);">
@@ -256,69 +192,79 @@
         </div>
       </div>
     </section>
-  <!-- FOOTER -->
-  <footer class="site-footer" id="contatti">
-    <div class="wrap">
-      <div class="footer-grid">
+
+    <!-- 3. CANALE WHATSAPP & ISCRIZIONE NOTIFICHE EMAIL -->
+    <section class="section section--brand" id="newsletter">
+      <div class="wrap newsletter-grid reveal">
+        <!-- Colonna sinistra: Canale WhatsApp + Descrizione Email -->
         <div>
-          <div class="brand" style="margin-bottom: 1rem;">
-            <img
-              src="assets/img/logo-ffl.png"
-              alt="Logo Flegrea Food Lovers"
-              class="brand__logo"
-              onerror="this.style.display='none'"
-            >
-            <div>
-              <span class="brand__name">Flegrea Food Lovers</span>
-              <span class="brand__sub">Associazione No-Profit</span>
-            </div>
-          </div>
-          <p style="font-size: var(--text-sm); color: var(--color-text-muted); max-width: 38ch;">
-            Promozione della cultura gastronomica, dei prodotti tipici e della convivialità a Monte di Procida e nei Campi Flegrei.
+          <h2 class="section__title">Resta sempre aggiornato</h2>
+          <p class="newsletter__text" style="margin-bottom: 1.5rem;">
+            Scegli il canale che preferisci: entra nel nostro Canale WhatsApp per locandine e promemoria immediati, oppure iscriviti alla newsletter per ricevere un'email riassuntiva sui nuovi eventi confermati.
           </p>
-        </div>
 
-        <div>
-          <h3 class="footer-heading">Contatti Diretti</h3>
-          <ul class="footer-list">
-            <li><strong>Sede attività:</strong> Monte di Procida (NA), Campi Flegrei</li>
-            <li>
-              <strong>Email:</strong>
-              <a href="mailto:flegreafoodlovers@gmail.com" style="text-decoration: underline;">
-                flegreafoodlovers@gmail.com
-              </a>
-            </li>
-            <li>
-              <strong>Canale Aggiornamenti:</strong>
-              <a href="https://whatsapp.com/channel/" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;">
-                WhatsApp Ufficiale FFL
-              </a>
-            </li>
-          </ul>
-        </div>
-
-        <div>
-          <h3 class="footer-heading">Seguici sui Social</h3>
-          <div class="footer-social-links">
-            <a href="https://www.instagram.com/flegreafoodlovers?knvt=MWwwMmpjY2ZwcXIxMg==" target="_blank" rel="noopener noreferrer" class="social-pill">
-              <span>Instagram</span>
-            </a>
-            <a href="https://www.facebook.com/flegreafoodlovers/" target="_blank" rel="noopener noreferrer" class="social-pill">
-              <span>Facebook</span>
-            </a>
-            <a href="https://whatsapp.com/channel/" target="_blank" rel="noopener noreferrer" class="social-pill">
-              <span>WhatsApp</span>
+          <div style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: var(--radius-md); padding: 1.35rem;">
+            <h3 style="font-family: var(--font-serif); font-size: 1.2rem; color: #ffffff; margin-bottom: 0.45rem;">
+              Canale WhatsApp Ufficiale
+            </h3>
+            <p style="font-size: var(--text-sm); color: rgba(250, 246, 240, 0.88); line-height: 1.55; margin-bottom: 1rem;">
+              Il canale diretto e non invasivo: ricevi locandine, link di prenotazione e avvisi meteo senza notifiche superflue.
+            </p>
+            <a
+              href="https://whatsapp.com/channel/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn--whatsapp"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-3s.75-2.13 1.01-2.42c.27-.29.58-.36.78-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2.01.89 2.15.07.15.12.32.02.51-.1.19-.14.32-.29.49-.14.17-.3.38-.43.51-.14.14-.29.3-.13.58.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.39-.24.65-.14.27.1 1.69.8 1.98.94.29.14.48.22.55.34.07.12.07.69-.17 1.37z"/>
+              </svg>
+              <span>Entra nel Canale WhatsApp</span>
             </a>
           </div>
         </div>
-      </div>
 
-      <div class="footer-bottom">
-        <p>&copy; 2026 Flegrea Food Lovers (FFL) — Monte di Procida. Tutti i diritti riservati.</p>
-        <a href="admin.html" class="admin-quiet-link">Area Direttivo</a>
+        <!-- Colonna destra: Form Iscrizione Email -->
+        <form class="newsletter-form" id="newsletterForm" novalidate>
+          <h3 style="font-family: var(--font-serif); font-size: 1.25rem; color: var(--color-primary); margin-bottom: 0.25rem;">
+            Ricevi gli avvisi via Email
+          </h3>
+
+          <!-- Honeypot anti-spam -->
+          <div class="hp-field" aria-hidden="true">
+            <label for="subWebsite">Sito web</label>
+            <input type="text" id="subWebsite" name="website" tabindex="-1" autocomplete="off">
+          </div>
+
+          <div class="form-field">
+            <label for="subName" class="form-label">Nome (facoltativo)</label>
+            <input type="text" id="subName" name="name" class="form-input" placeholder="Es. Marco">
+          </div>
+
+          <div class="form-field">
+            <label for="subEmail" class="form-label">Il tuo indirizzo Email *</label>
+            <input type="email" id="subEmail" name="email" class="form-input" placeholder="nome@esempio.it" required>
+          </div>
+
+          <label class="form-checkbox">
+            <input type="checkbox" id="subPrivacy" required>
+            <span>Acconsento a ricevere comunicazioni via email sugli eventi dell'associazione Flegrea Food Lovers.</span>
+          </label>
+
+          <button type="submit" class="btn btn--primary" id="subSubmitBtn">
+            <span>Iscrivimi alle novità</span>
+          </button>
+
+          <div class="form-feedback" id="newsletterFeedback" role="status" aria-live="polite"></div>
+        </form>
       </div>
-    </div>
-  </footer>
+    </section>
+
+    
+  </main>
+
+  <!-- FOOTER CENTRALIZZATO (popolato da js/utils.js) -->
+  <footer class="site-footer" id="contatti"></footer>
 
   <script type="module" src="js/public.js"></script>
 </body>

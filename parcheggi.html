@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Parcheggi — Flegrea Food Lovers (FFL)</title>
-  <meta name="description" content="Mappa e informazioni sui parcheggi a Monte di Procida: aree gratuite su strisce bianche, strisce blu comunali e Parcheggio Il Faro con tariffe e link Google Maps.">
+  <title>Come arrivare e Parcheggi — Flegrea Food Lovers (FFL)</title>
+  <meta name="description" content="Come raggiungere Monte di Procida per gli eventi di Flegrea Food Lovers: parcheggi gratuiti e strisce blu, linee autobus EAV e ferrovia Cumana con navetta da Torregaveta.">
 
   <!-- Open Graph Meta Tags -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Flegrea Food Lovers">
-  <meta property="og:title" content="Parcheggi — Flegrea Food Lovers (FFL)">
-  <meta property="og:description" content="Informazioni aggiornate su dove parcheggiare a Monte di Procida per partecipare agli eventi di Flegrea Food Lovers.">
+  <meta property="og:title" content="Come arrivare e Parcheggi — Flegrea Food Lovers (FFL)">
+  <meta property="og:description" content="Indicazioni aggiornate su parcheggi, autobus EAV e ferrovia Cumana per partecipare agli eventi di Flegrea Food Lovers a Monte di Procida.">
   <meta property="og:image" content="assets/img/logo-ffl.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -59,7 +59,7 @@
         <a href="index.html" class="nav-link">Home</a>
         <a href="chi-siamo.html" class="nav-link">Chi siamo</a>
         <a href="eventi.html" class="nav-link">Eventi e Foto</a>
-        <a href="parcheggi.html" class="nav-link" aria-current="page">Parcheggi</a>
+        <a href="parcheggi.html" class="nav-link" aria-current="page">Come arrivare</a>
         <a href="avvisi.html" class="nav-link">Avvisi e Contatti</a>
       </nav>
 
@@ -98,7 +98,7 @@
         <li><a href="index.html" class="mobile-drawer__link">Home</a></li>
         <li><a href="chi-siamo.html" class="mobile-drawer__link">Chi siamo</a></li>
         <li><a href="eventi.html" class="mobile-drawer__link">Eventi e Foto</a></li>
-        <li><a href="parcheggi.html" class="mobile-drawer__link">Parcheggi</a></li>
+        <li><a href="parcheggi.html" class="mobile-drawer__link">Come arrivare</a></li>
         <li><a href="avvisi.html" class="mobile-drawer__link">Avvisi e Contatti</a></li>
       </ul>
       <a
@@ -114,14 +114,30 @@
   </header>
 
   <main>
-    <section class="page-intro">
+    <!-- 1. IN AUTO E PARCHEGGI (Struttura originale con filtri e card dinamiche) -->
+    <section class="page-intro" id="auto-parcheggi">
       <div class="wrap hero-enter">
-        <h1 class="page-intro__title">Parcheggi a Monte di Procida</h1>
+        <h1 class="page-intro__title">Come arrivare a Monte di Procida</h1>
         <p class="page-intro__lead">
-          Elenco delle principali aree di sosta gratuite, su strisce blu e custodite a pagamento per raggiungere comodamente i nostri eventi.
+          Tutte le indicazioni per raggiungere i nostri eventi in auto (con le principali aree di sosta), in autobus EAV o tramite la ferrovia Cumana.
         </p>
 
-        <div class="filter-bar" role="group" aria-label="Filtra parcheggi per tipologia" id="parkingFilters" style="margin-block: 2rem 1.75rem;">
+        <div class="quick-jump-bar" aria-label="Vai alla sezione">
+          <a href="#auto-parcheggi" class="quick-jump-pill">In Auto e Parcheggi</a>
+          <a href="#bus-eav" class="quick-jump-pill">Autobus EAV</a>
+          <a href="#cumana-navetta" class="quick-jump-pill">Cumana + Navetta</a>
+        </div>
+
+        <div class="section__header" style="margin-top: 2.5rem; margin-bottom: 1rem;">
+          <div>
+            <h2 class="section__title">In Auto e Parcheggi</h2>
+            <p class="section__subtitle">
+              Dalla Tangenziale di Napoli uscire ad <strong>Arco Felice / Pozzuoli</strong> e proseguire verso <strong>Lucrino – Baia – Bacoli – Monte di Procida</strong>. Filtra le aree di sosta disponibili:
+            </p>
+          </div>
+        </div>
+
+        <div class="filter-bar" role="group" aria-label="Filtra parcheggi per tipologia" id="parkingFilters" style="margin-block: 1.25rem 1.75rem;">
           <button type="button" class="filter-pill is-active" data-badge="all" aria-pressed="true">Tutti</button>
           <button type="button" class="filter-pill" data-badge="free" aria-pressed="false">Gratuito</button>
           <button type="button" class="filter-pill" data-badge="blue" aria-pressed="false">Strisce Blu</button>
@@ -129,6 +145,196 @@
         </div>
 
         <div class="parkings-grid" id="parkingsGrid"></div>
+      </div>
+    </section>
+
+    <!-- 2. LINEE AUTOBUS EAV -->
+    <!-- 2. LINEE AUTOBUS EAV -->
+    <section class="section section--alt" id="bus-eav">
+      <div class="wrap reveal">
+        <div class="section__header">
+          <div>
+            <h2 class="section__title">Autobus EAV</h2>
+            <p class="section__subtitle">
+              Monte di Procida è collegata a Napoli e ai comuni flegrei dalle autolinee <strong>EAV (Ente Autonomo Volturno)</strong> con fermate in <strong>Via Roma</strong>, <strong>Piazza XXVII Gennaio</strong> e capolinea in <strong>Via Panoramica</strong>
+            </p>
+          </div>
+          <a href="https://www.eavsrl.it/download/101-monte-di-procida-napoli-2/?wpdmdl=44134&refresh=69a81ea2a95201772625570" target="_blank" rel="noopener noreferrer" class="btn btn--secondary btn--sm">
+            <span>Orari ufficiali EAV</span>
+          </a>
+        </div>
+
+        <div class="transport-table-wrap">
+          <table class="transport-table">
+            <thead>
+              <tr>
+                <th>Linea EAV</th>
+                <th>Tratta e fermate principali</th>
+                <th>Fascia oraria indicativa</th>
+                <th>Frequenza e note</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <strong>Linea 101</strong><br>
+                  <span class="transport-sub">Napoli Porta Nolana &harr; Monte di Procida</span>
+                </td>
+                <td>
+                  Porta Nolana, Via Marina, Molo Beverello, Piazza Vittoria, Riviera di Chiaia, Mergellina, Piazzale Tecchio, Agnano, Pozzuoli, Arco Felice, Lucrino, Baia/Bacoli (o Fusaro), Monte di Procida
+                </td>
+                <td>
+                  <strong>Da Napoli:</strong> 04:30 – 00:00<br>
+                  <strong>Da MdP:</strong> 04:15 – 23:10
+                </td>
+                <td>
+                  Ogni <strong>20–30 min</strong> (ogni 45–60 min nei festivi).<br>
+                  <span class="transport-sub">Ideale anche per il rientro serale verso Napoli</span>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Linea 135</strong><br>
+                  <span class="transport-sub">Ospedale Monaldi / Vomero &harr; Monte di Procida</span>
+                </td>
+                <td>
+                  Ospedale Monaldi, Pascale, Cardarelli, Piazza Medaglie d'Oro, Vomero (Via Niutta / Via Rossini), Tangenziale (uscita Agnano), Pozzuoli, Arco Felice, Lucrino, Baia, Bacoli, Monte di Procida
+                </td>
+                <td>
+                  <strong>Da Monaldi:</strong> 07:45 – 19:30<br>
+                  <strong>Da MdP:</strong> 06:25 – 17:45
+                </td>
+                <td>
+                  Corse programmate ogni ~1h 45m.<br>
+                  <span class="transport-sub">Solo feriale (generalmente sospesa nei festivi)</span>
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Linea 153 (Navetta)</strong><br>
+                  <span class="transport-sub">Stazione Torregaveta &harr; Monte di Procida</span>
+                </td>
+                <td>
+                  Capolinea Cumana Torregaveta, Cappella, Via Roma, Piazza XXVII Gennaio, Corso Garibaldi, Monte di Procida
+                </td>
+                <td>
+                  In coincidenza con i treni Cumana (fascia diurna/serale fino alle ~21:30)
+                </td>
+                <td>
+                  Navetta locale di collegamento con la stazione ferroviaria
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="about-pillars" style="margin-top: 1.5rem;">
+          <article class="about-pillar-card">
+            <h3 class="about-pillar-card__title">Da Stazione Centrale / Metro L2</h3>
+            <p class="about-pillar-card__desc">
+              Prendi la <strong>Metro Linea 2</strong> fino a <strong>Campi Flegrei</strong> ed esci a Piazzale Tecchio per prendere la <strong>Linea EAV 101</strong> diretta a Monte di Procida.
+            </p>
+          </article>
+
+          <article class="about-pillar-card">
+            <h3 class="about-pillar-card__title">Da Vomero / Zona Ospedaliera</h3>
+            <p class="about-pillar-card__desc">
+              Nei giorni feriali puoi usare la <strong>Linea EAV 135</strong> da Medaglie d'Oro / Monaldi; nei festivi o la sera scendi con la Metro L1 fino al centro/stazione e prendi la <strong>Linea 101</strong>.
+            </p>
+          </article>
+
+          <article class="about-pillar-card">
+            <h3 class="about-pillar-card__title">Rientro dopo gli eventi serali</h3>
+            <p class="about-pillar-card__desc">
+              A differenza della Cumana, la <strong>Linea 101</strong> effettua corse serali da Monte di Procida verso Pozzuoli, Fuorigrotta e Napoli fino alle <strong>23:10</strong>.
+            </p>
+          </article>
+        </div>
+
+        <p class="transport-footnote">
+          <strong>Nota:</strong> gli orari al minuto possono subire variazioni stagionali (orario scolastico/invernale ed estivo). Prima di metterti in viaggio verifica le partenze aggiornate su <strong>eavsrl.it</strong> o sull'app <strong>GoEAV</strong>.
+        </p>
+      </div>
+    </section>
+
+    
+    <!-- 3. FERROVIA CUMANA + NAVETTA -->
+    <section class="section" id="cumana-navetta">
+      <div class="wrap reveal">
+        <div class="section__header">
+          <div>
+            <h2 class="section__title">Ferrovia Cumana (Torregaveta + Navetta)</h2>
+            <p class="section__subtitle">
+              Monte di Procida non ha una stazione ferroviaria interna: l'unica linea su ferro è la <strong>Cumana EAV (Napoli Montesanto – Torregaveta)</strong> con capolinea a <strong>Torregaveta</strong>, collegata al paese tramite navetta bus.
+            </p>
+          </div>
+          <a href="https://www.eavsrl.it/download/orario-ferrovia-l9-linea-cumana-montesanto-torregaveta-in-vigore-dal-giorno-11-settembre-2026/?wpdmdl=57763&refresh=6b128f9e2af101796378526" target="_blank" rel="noopener noreferrer" class="btn btn--secondary btn--sm">
+            <span>Orari ufficiali EAV</span>
+          </a>
+        </div>
+
+        <div class="transport-warning" role="alert">
+          <div class="transport-warning__title">Attenzione per gli eventi serali: ultima corsa per Montesanto alle 21:35</div>
+          <p>
+            Secondo l'orario ufficiale EAV, l'ultima partenza da <strong>Torregaveta verso Napoli Montesanto</strong> è alle <strong>21:35</strong> (arrivo a Montesanto alle <strong>22:17</strong>; le corse successive delle 22:06 e 22:30 si fermano rispettivamente a Fuorigrotta e Bagnoli). In senso inverso, l'ultimo treno da <strong>Montesanto fino a Torregaveta</strong> parte alle <strong>21:45</strong> (arrivo alle <strong>22:26</strong>). <strong>Per gli eventi serali la Cumana non è utilizzabile per il rientro</strong>: consigliamo di venire in auto o organizzare un passaggio.
+          </p>
+        </div>
+
+        <div class="transport-table-wrap" style="margin-top: 1.5rem;">
+          <table class="transport-table">
+            <thead>
+              <tr>
+                <th>Tratta Cumana (EAV)</th>
+                <th>Prima corsa</th>
+                <th>Frequenza per Torregaveta</th>
+                <th>Ultime corse utili</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <strong>Napoli Montesanto &rarr; Torregaveta</strong><br>
+                  <span class="transport-sub">Durata viaggio: ~41 minuti</span>
+                </td>
+                <td><strong>05:15</strong><br><span class="transport-sub">(arrivo 05:56)</span></td>
+                <td>Ogni <strong>30 min</strong> (ai minuti :15 e :45)</td>
+                <td><strong>21:15</strong> (arr. 21:56) &bull; <strong>21:45</strong> (arr. 22:26)<br><span class="transport-sub">Dopo le 21:45 i treni limitano a Bagnoli</span></td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Torregaveta &rarr; Napoli Montesanto</strong><br>
+                  <span class="transport-sub">Durata viaggio: ~42 minuti</span>
+                </td>
+                <td><strong>05:35</strong><br><span class="transport-sub">(arrivo 06:17)</span></td>
+                <td>Ogni <strong>30 min</strong> (ai minuti :05 e :35)</td>
+                <td><strong>21:05</strong> (arr. 21:47) &bull; <strong>21:35</strong> (arr. 22:17)<br><span class="transport-sub">Ore 22:06 limita a Fuorigrotta; 22:30 a Bagnoli</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="about-pillars" style="margin-top: 1.5rem;">
+          <article class="about-pillar-card">
+            <h3 class="about-pillar-card__title">1. Scendi al capolinea Torregaveta</h3>
+            <p class="about-pillar-card__desc">
+              Prendi la linea ferroviaria <strong>Cumana (Napoli Montesanto – Torregaveta)</strong> fino al capolinea di Torregaveta (circa 41 minuti da Montesanto).
+            </p>
+          </article>
+
+          <article class="about-pillar-card">
+            <h3 class="about-pillar-card__title">2. Sali in paese con la navetta EAV</h3>
+            <p class="about-pillar-card__desc">
+              All'esterno della stazione di Torregaveta prendi la <strong>navetta autobus EAV</strong> diretta a Monte di Procida (fermate Piazza XXVII Gennaio / Corso Garibaldi, circa 10–15 minuti).
+            </p>
+          </article>
+
+          <article class="about-pillar-card">
+            <h3 class="about-pillar-card__title">3. Rientro solo entro le 21:35</h3>
+            <p class="about-pillar-card__desc">
+              Soluzione ideale per eventi mattutini e pomeridiani; per il rientro serale ricorda che l'ultimo treno diretto fino a Montesanto lascia Torregaveta alle <strong>21:35</strong>.
+            </p>
+          </article>
+        </div>
       </div>
     </section>
   </main>

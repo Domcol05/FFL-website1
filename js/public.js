@@ -114,16 +114,11 @@ function startCountdown(targetDateStr) {
 }
 
 /* 3. Lettura Avvisi Reali da Firestore */
+/* 3. Lettura Avvisi Reali da Firestore */
 async function loadLiveNotices() {
   try {
-    const qNotices = query(collection(db, 'notices'), orderBy('createdAt', 'desc'), limit(3));
-    const qUrgent = query(
-      collection(db, 'notices'),
-      where('isUrgent', '==', true),
-      orderBy('createdAt', 'desc'),
-      limit(1)
-    );
-    const [snap, urgentSnap] = await Promise.all([getDocs(qNotices), getDocs(qUrgent)]);
+    const qNotices = query(collection(db, 'notices'), orderBy('createdAt', 'desc'), limit(15));
+    const snap = await getDocs(qNotices);
 
     const banner = document.getElementById('urgentBanner');
     const bannerBadge = document.getElementById('urgentBannerBadge');
@@ -137,8 +132,7 @@ async function loadLiveNotices() {
       if (!isNoticeExpired(n)) notices.push(n);
     });
 
-    const urgentCandidate = !urgentSnap.empty ? urgentSnap.docs[0].data() : null;
-    const urgent = urgentCandidate && !isNoticeExpired(urgentCandidate) ? urgentCandidate : null;
+    const urgent = notices.find((n) => n.isUrgent) || null;
     if (banner && bannerText) {
       if (urgent) {
         banner.classList.remove('is-empty');
@@ -189,7 +183,7 @@ async function loadLiveNotices() {
   } catch (err) {
     console.error('Errore lettura avvisi:', err);
   }
-} 
+}
 
 /* 4. Popolamento Card Evento in Primo Piano nella Hero */
 function updateHeroSpotlight(ev, isPast = false) {

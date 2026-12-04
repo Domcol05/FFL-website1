@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Galleria Fotografica — Flegrea Food Lovers (FFL)</title>
+  <meta name="description" content="Archivio fotografico e racconti delle serate, degustazioni e feste popolari organizzate da Flegrea Food Lovers a Monte di Procida.">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Flegrea Food Lovers">
+  <meta property="og:title" content="Galleria Fotografica — Flegrea Food Lovers (FFL)">
+  <meta property="og:description" content="Rivivi gli scatti e i racconti degli eventi passati di Flegrea Food Lovers nei Campi Flegrei.">
+  <meta property="og:image" content="assets/img/logo-ffl.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="icon" type="image/png" href="assets/img/logo-ffl.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#4a1525">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Flegrea Food Lovers">
+  <link rel="apple-touch-icon" href="assets/img/logo-ffl.png">
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- BARRA AVVISI URGENTI -->
+  <div class="urgent-bar is-empty" id="urgentBanner" role="region" aria-label="Avviso importante">
+    <div class="wrap urgent-bar__inner">
+      <div class="urgent-bar__content">
+        <span class="urgent-bar__badge" id="urgentBannerBadge" hidden>Avviso</span>
+        <span id="urgentBannerText"></span>
+      </div>
+      <a href="avvisi.html" class="urgent-bar__link" id="urgentBannerLink" hidden>Leggi avviso</a>
+    </div>
+  </div>
+
+  <!-- HEADER CENTRALIZZATO (popolato da js/utils.js) -->
+  <header class="site-header"></header>
+
+  <main>
+    <section class="page-intro">
+      <div class="wrap hero-enter">
+        <h1 class="page-intro__title">Galleria</h1>
+        <p class="page-intro__lead">
+          L'archivio fotografico delle nostre serate: gli scatti, i volti dei produttori e i momenti di convivialità vissuti insieme a Monte di Procida.
+        </p>
+
+        <!-- Barra filtri per Anno ed Evento -->
+        <div class="gallery-controls" aria-label="Filtra galleria">
+          <div class="filter-bar" role="group" aria-label="Filtra per anno" id="galleryYearFilters">
+            <button type="button" class="filter-pill is-active" data-year="all" aria-pressed="true">Tutti gli anni</button>
+          </div>
+
+          <div class="gallery-event-select-wrap">
+            <label for="galleryEventFilter" class="sr-only">Filtra per evento</label>
+            <select id="galleryEventFilter" class="gallery-select" aria-label="Filtra per evento">
+              <option value="all">Tutti gli eventi</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Stato caricamento / errore -->
+        <div id="galleryStatus" class="gallery-status" role="status">
+          Caricamento dell'archivio fotografico in corso...
+        </div>
+
+        <!-- Contenitore Album raggruppati per Evento -->
+        <div id="galleryAlbumsContainer" class="gallery-albums"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Lightbox integrato per ingrandire le foto -->
+  <div id="galleryLightbox" class="gallery-lightbox" hidden role="dialog" aria-modal="true" aria-label="Visualizzatore foto">
+    <button type="button" class="gallery-lightbox__close" id="lbCloseBtn" aria-label="Chiudi foto">&times;</button>
+    <button type="button" class="gallery-lightbox__nav gallery-lightbox__nav--prev" id="lbPrevBtn" aria-label="Foto precedente">&#10094;</button>
+    <figure class="gallery-lightbox__figure">
+      <img id="lbImage" src="" alt="">
+      <figcaption id="lbCaption"></figcaption>
+    </figure>
+    <button type="button" class="gallery-lightbox__nav gallery-lightbox__nav--next" id="lbNextBtn" aria-label="Foto successiva">&#10095;</button>
+  </div>
+
+  <!-- FOOTER CENTRALIZZATO (popolato da js/utils.js) -->
+  <footer class="site-footer" id="contatti"></footer>
+
+  <script type="module" src="js/public.js"></script>
+  <script type="module" src="js/gallery-page.js"></script>
+</body>
+</html>
